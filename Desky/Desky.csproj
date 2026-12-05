@@ -6,152 +6,30 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Solo para el icono de la bandeja (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Resources\Ekoico.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WFO0003 es para apps WinForms; esta app es WPF y declara el DPI en app.manifest. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <Product>Desky</Product>
+    <Version>0.1.0</Version>
   </PropertyGroup>
 
+  <!-- WinForms se usa solo con el alias Forms; así no choca con los tipos de WPF. -->
   <ItemGroup>
-    <None Remove="Resources\Ekoico.ico" />
-    <None Remove="Resources\EkoS.png" />
-    <None Remove="Resources\Eko_alert.png" />
-    <None Remove="Resources\Eko_bostezo.png" />
-    <None Remove="Resources\Eko_lame.png" />
-    <None Remove="Resources\Eko_rasca.png" />
-    <None Remove="Resources\Eko_rasca2.png" />
-    <None Remove="Resources\Eko_stand.png" />
-    <None Remove="Resources\MovDer1.png" />
-    <None Remove="Resources\MovDer2.png" />
-    <None Remove="Resources\MovInf1.png" />
-    <None Remove="Resources\MovInf2.png" />
-    <None Remove="Resources\MovInfDer1.png" />
-    <None Remove="Resources\MovInfDer2.png" />
-    <None Remove="Resources\MovInfIsq1.png" />
-    <None Remove="Resources\MovInfIsq2.png" />
-    <None Remove="Resources\MovIsq1.png" />
-    <None Remove="Resources\MovIsq2.png" />
-    <None Remove="Resources\MovSup1.png" />
-    <None Remove="Resources\MovSup2.png" />
-    <None Remove="Resources\MovSupDer1.png" />
-    <None Remove="Resources\MovSupDer2.png" />
-    <None Remove="Resources\MovSupIsq1.png" />
-    <None Remove="Resources\MovSupIsq2.png" />
-    <None Remove="Resources\Neko98Sprites.png" />
-    <None Remove="Resources\Neko_dormido1.png" />
-    <None Remove="Resources\Neko_dormido2.png" />
-    <None Remove="Resources\RascaDer1.png" />
-    <None Remove="Resources\RascaDer2.png" />
-    <None Remove="Resources\RascaInf1.png" />
-    <None Remove="Resources\RascaInf2.png" />
-    <None Remove="Resources\RascaIsq1.png" />
-    <None Remove="Resources\RascaIsq2.png" />
-    <None Remove="Resources\RascaSup1.png" />
-    <None Remove="Resources\RascaSup2.png" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
+  <!--
+    Todos los sprites se incrustan en el .exe. Para añadir uno nuevo basta con
+    copiarlo a Resources. Las hojas completas no se usan, así que no se incluyen.
+  -->
   <ItemGroup>
-    <Resource Include="Resources\Ekoico.ico">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\EkoS.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Eko_alert.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Eko_bostezo.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Eko_lame.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Eko_rasca.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Eko_rasca2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Eko_stand.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovDer1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovDer2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovInf1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovInf2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovInfDer1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovInfDer2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovInfIsq1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovInfIsq2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovIsq1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovIsq2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovSup1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovSup2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovSupDer1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovSupDer2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovSupIsq1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\MovSupIsq2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Neko98Sprites.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Neko_dormido1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\Neko_dormido2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaDer1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaDer2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaInf1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaInf2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaIsq1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaIsq2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaSup1.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-    <Resource Include="Resources\RascaSup2.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
+    <None Remove="Resources\**" />
+    <Resource Include="Resources\*.png" Exclude="Resources\Neko98Sprites.png;Resources\EkoS.png" />
+    <Resource Include="Resources\Ekoico.ico" />
   </ItemGroup>
 
 </Project>
