@@ -36,6 +36,14 @@ public static class Animations
         F("Eko_stand", IdleTick), F("Eko_bostezo", IdleTick), F("Eko_stand", IdleTick),
         F("Neko_dormido1", IdleTick), F("Neko_dormido2", IdleTick));
 
+    /// <summary>Horario de sueño: bosteza y se duerme enseguida.</summary>
+    public static readonly Animation Sleep = new(loopFrom: 2,
+        F("Eko_bostezo", IdleTick), F("Eko_stand", IdleTick),
+        F("Neko_dormido1", IdleTick * 1.5), F("Neko_dormido2", IdleTick * 1.5));
+
+    /// <summary>Mientras la arrastras con el ratón.</summary>
+    public static readonly Animation Dragged = new(0, F("Eko_alert", 1));
+
     static readonly Dictionary<Direction, Animation> walk = new()
     {
         [Direction.Right] = TwoFrames("MovDer", WalkFrame),
@@ -61,7 +69,7 @@ public static class Animations
 
     /// <summary>Todos los sprites que usan las animaciones (para precargarlos).</summary>
     public static IEnumerable<string> AllSprites =>
-        new[] { Alert, Idle }.Concat(walk.Values).Concat(scratch.Values)
+        new[] { Alert, Idle, Sleep, Dragged }.Concat(walk.Values).Concat(scratch.Values)
             .SelectMany(a => a.Frames).Select(f => f.Sprite).Distinct();
 
     static AnimFrame F(string sprite, double seconds) => new(sprite, seconds);

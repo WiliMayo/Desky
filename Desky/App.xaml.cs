@@ -11,18 +11,21 @@ public partial class App : Application
     Mutex? instanceMutex;
     EventWaitHandle? showRequest;
     RegisteredWaitHandle? showRequestWait;
-    MainWindow? pet;
+    PetManager? manager;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += OnUnhandledException;
+        // Las mascotas se ocultan y se cierran por separado: la app solo termina con "Cerrar Desky".
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         instanceMutex = new Mutex(initiallyOwned: true, $@"Local\{InstanceId}", out bool isFirst);
         showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, $@"Local\{InstanceId}-show");
 
         if (!isFirst)
         {
-            // Ya hay una abierta: se le pide que se muestre (por si estaba oculta) y esta se cierra.
+            // Ya hay una abierta: se le pide que muestre sus mascotas (por si estaban ocultas) y esta se cierra.
             showRequest.Set();
             instanceMutex.Dispose();
             instanceMutex = null;
@@ -30,18 +33,42 @@ public partial class App : Application
             return;
         }
 
-        pet = new MainWindow();
-        pet.Show();
+        manager = new PetManager();
+        manager.Start();
+        if (e.Args.Contains("--ajustes", StringComparer.OrdinalIgnoreCase)) manager.OpenSettings();
 
         showRequestWait = ThreadPool.RegisterWaitForSingleObject(showRequest,
-            (_, _) => Dispatcher.BeginInvoke(() => pet.ShowPet()),
+            (_, _) => Dispatcher.BeginInvoke(() => manager.ShowAll()),
             null, Timeout.Infinite, executeOnlyOnce: false);
     }
 
+    /// <summary>
+    /// Un error inesperado no debe cerrar a las mascotas sin avisar: se anota en
+    /// %AppData%\Desky\error.log, se avisa una vez y la app sigue funcionando.
+    /// </summary>
+    void OnUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        e.Handled = true;
+        try
+        {
+            string log = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppSettings.FilePath)!, "error.log");
+            System.IO.File.AppendAllText(log, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}\n\n");
+        }
+        catch (Exception) { /* sin registro, pero seguimos */ }
+
+        if (errorShown) return;
+        errorShown = true;
+        MessageBox.Show($"Desky tuvo un error pero sigue funcionando:\n\n{e.Exception.Message}\n\n" +
+                        "Los detalles están en %AppData%\\Desky\\error.log", "Desky",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    bool errorShown;
+
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        // Al apagar o cerrar sesión puede que la ventana no llegue a cerrarse con normalidad.
-        pet?.SaveSettings();
+        // Al apagar o cerrar sesión puede que las ventanas no lleguen a cerrarse con normalidad.
+        manager?.SaveSettings();
         base.OnSessionEnding(e);
     }
 

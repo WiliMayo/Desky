@@ -1,0 +1,42 @@
+<Window x:Class="Desky.BubbleWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Desky - bocadillo"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        IsHitTestVisible="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True">
+    <!-- Bocadillo de cómic: globo redondeado con un piquito que apunta a la mascota. -->
+    <Grid Margin="3">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Piquito hacia arriba (cuando el bocadillo va debajo de la mascota) -->
+        <Grid x:Name="TailUp" Grid.Row="0" HorizontalAlignment="Left" Margin="16,0,0,-2" Visibility="Collapsed">
+            <Path Data="M0,10 L5,0 L13,10 Z" Fill="White" />
+            <Path Data="M0,10 L5,0 L13,10" Stroke="#2B2B2B" StrokeThickness="1.5" />
+        </Grid>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="#2B2B2B" BorderThickness="1.5"
+                CornerRadius="10" Padding="10,4,10,5">
+            <TextBlock x:Name="Message" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold"
+                       Foreground="#2B2B2B" MaxWidth="200" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Piquito hacia abajo (lo normal: el bocadillo va encima de la mascota) -->
+        <Grid x:Name="TailDown" Grid.Row="2" HorizontalAlignment="Left" Margin="16,-2,0,0">
+            <Path Data="M0,0 L5,10 L13,0 Z" Fill="White" />
+            <Path Data="M0,0 L5,10 L13,0" Stroke="#2B2B2B" StrokeThickness="1.5" />
+        </Grid>
+    </Grid>
+</Window>

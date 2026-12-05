@@ -3,64 +3,52 @@ using Forms = System.Windows.Forms;
 namespace Desky;
 
 /// <summary>
-/// Icono en la bandeja del sistema con el menú de la mascota. El mismo menú se abre
-/// al hacer clic derecho sobre ella, así siempre hay una forma de mostrarla o cerrarla.
+/// Icono en la bandeja del sistema. Su menú (y el del clic derecho sobre una mascota) los arma
+/// <see cref="PetManager"/> cada vez que se abren, así siempre muestran el estado actual.
 /// </summary>
 internal sealed class TrayIcon : IDisposable
 {
-    static readonly (string Label, int Scale)[] Sizes =
-        [("Pequeño", 1), ("Normal", 2), ("Grande", 3), ("Enorme", 4)];
-
-    static readonly (string Label, double Speed)[] Speeds =
-        [("Lenta", 1.5), ("Normal", 2.5), ("Rápida", 4.0)];
-
+    readonly PetManager manager;
     readonly Forms.NotifyIcon icon;
-    readonly Forms.ContextMenuStrip menu = new();
+    readonly Forms.ContextMenuStrip trayMenu = new();
+    readonly Forms.ContextMenuStrip petMenu = new();
 
-    public TrayIcon(MainWindow pet)
+    public TrayIcon(PetManager manager)
     {
-        var pauseItem = new Forms.ToolStripMenuItem("Pausar", null, (_, _) => pet.TogglePause());
-        var topmostItem = new Forms.ToolStripMenuItem("Siempre encima", null, (_, _) => pet.ToggleTopmost());
-        var sizeMenu = new Forms.ToolStripMenuItem("Tamaño");
-        var speedMenu = new Forms.ToolStripMenuItem("Velocidad");
-        var visibleItem = new Forms.ToolStripMenuItem("Ocultar", null, (_, _) => pet.ToggleVisible());
-        var exitItem = new Forms.ToolStripMenuItem("Cerrar", null, (_, _) => pet.Close());
+        this.manager = manager;
 
-        foreach (var (label, scale) in Sizes)
-            sizeMenu.DropDownItems.Add(new Forms.ToolStripMenuItem(label, null, (_, _) => pet.PetScale = scale) { Tag = scale });
-        foreach (var (label, speed) in Speeds)
-            speedMenu.DropDownItems.Add(new Forms.ToolStripMenuItem(label, null, (_, _) => pet.PetSpeed = speed) { Tag = speed });
-
-        menu.Items.AddRange([pauseItem, topmostItem, sizeMenu, speedMenu, visibleItem,
-                             new Forms.ToolStripSeparator(), exitItem]);
-
-        // Los textos y las marcas se actualizan cada vez que se abre el menú.
-        menu.Opening += (_, _) =>
+        trayMenu.Opening += (_, e) =>
         {
-            pauseItem.Text = pet.IsPaused ? "Seguir el cursor" : "Pausar";
-            pauseItem.Enabled = pet.IsVisible;
-            topmostItem.Checked = pet.Topmost;
-            visibleItem.Text = pet.IsVisible ? "Ocultar" : "Mostrar";
-            foreach (Forms.ToolStripMenuItem item in sizeMenu.DropDownItems)
-                item.Checked = (int)item.Tag! == pet.PetScale;
-            foreach (Forms.ToolStripMenuItem item in speedMenu.DropDownItems)
-                item.Checked = Math.Abs((double)item.Tag! - pet.PetSpeed) < 0.01;
+            Rebuild(trayMenu, null);
+            e.Cancel = false;   // WinForms cancela la apertura si el menú estaba vacío
         };
 
         icon = new Forms.NotifyIcon
         {
             Text = "Desky",
             Icon = LoadIcon(),
-            ContextMenuStrip = menu,
+            ContextMenuStrip = trayMenu,
             Visible = true,
         };
         icon.MouseDoubleClick += (_, e) =>
         {
-            if (e.Button == Forms.MouseButtons.Left) pet.ToggleVisible();
+            if (e.Button == Forms.MouseButtons.Left) manager.ToggleVisible();
         };
     }
 
-    public void ShowMenuAtCursor() => menu.Show(Forms.Cursor.Position);
+    /// <summary>Menú de una mascota concreta, en la posición del cursor.</summary>
+    public void ShowPetMenu(PetWindow pet)
+    {
+        Rebuild(petMenu, pet);
+        petMenu.Show(Forms.Cursor.Position);
+    }
+
+    void Rebuild(Forms.ContextMenuStrip menu, PetWindow? pet)
+    {
+        foreach (var old in menu.Items.Cast<Forms.ToolStripItem>().ToList()) old.Dispose();
+        menu.Items.Clear();
+        manager.FillMenu(menu.Items, pet);
+    }
 
     static System.Drawing.Icon LoadIcon()
     {
@@ -74,6 +62,7 @@ internal sealed class TrayIcon : IDisposable
     {
         icon.Visible = false;
         icon.Dispose();
-        menu.Dispose();
+        trayMenu.Dispose();
+        petMenu.Dispose();
     }
 }

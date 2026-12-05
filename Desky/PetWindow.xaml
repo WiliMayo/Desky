@@ -1,4 +1,4 @@
-﻿<Window x:Class="Desky.MainWindow"
+﻿<Window x:Class="Desky.PetWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Desky"
@@ -15,6 +15,8 @@
     <Image x:Name="PetImage"
            Stretch="Fill"
            RenderOptions.BitmapScalingMode="NearestNeighbor"
+           MouseLeftButtonDown="PetImage_MouseLeftButtonDown"
            MouseLeftButtonUp="PetImage_MouseLeftButtonUp"
+           LostMouseCapture="PetImage_LostMouseCapture"
            MouseRightButtonUp="PetImage_MouseRightButtonUp" />
 </Window>
