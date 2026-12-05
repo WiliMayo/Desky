@@ -44,23 +44,29 @@ public sealed class PetBrain
 
     public string Sprite => player.Sprite;
 
-    public void Reset(Vec position, Vec cursor)
+    public void Reset(Vec position, Vec cursor, Area area)
     {
-        Position = position;
+        Position = Clamp(position, area);
         State = PetState.Resting;
         restCursor = cursor;
         player.Play(Animations.Idle);
     }
 
-    public void TogglePause(Vec cursor)
+    public void TogglePause(Vec cursor) => SetPaused(!Paused, cursor);
+
+    public void SetPaused(bool paused, Vec cursor)
     {
-        Paused = !Paused;
+        if (paused == Paused) return;
+        Paused = paused;
         if (Paused) EnterRest(cursor);
         else EnterAlert();
     }
 
     public void Update(double dt, Vec cursor, Area area)
     {
+        // Si cambió el tamaño de la mascota o la barra de tareas, no dejar que quede fuera.
+        Position = Clamp(Position, area);
+
         switch (State)
         {
             case PetState.Resting:
