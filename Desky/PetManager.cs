@@ -16,18 +16,10 @@ public sealed class PetManager
 {
     const double ScreenRefreshSeconds = 2;   // cada cuánto se vuelven a leer los monitores
 
-    static readonly (string Label, int Scale)[] Sizes =
-        [("Pequeño", 1), ("Normal", 2), ("Grande", 3), ("Enorme", 4)];
-
-    static readonly (string Label, double Speed)[] Speeds =
-        [("Lenta", 1.5), ("Normal", 2.5), ("Rápida", 4.0)];
-
-    public static readonly (string Label, Behavior Behavior)[] Behaviors =
-    [
-        ("Natural (a ratos te sigue, a ratos pasea)", Behavior.Natural),
-        ("Seguir siempre el cursor", Behavior.Follow),
-        ("Pasear por la pantalla", Behavior.Wander),
-    ];
+    // Los nombres de cada opción, en el idioma elegido, están en Strings (SizeNames, SpeedNames…).
+    public static readonly int[] Scales = [1, 2, 3, 4];
+    static readonly double[] Speeds = [1.5, 2.5, 4.0];
+    public static readonly Behavior[] Behaviors = [Behavior.Natural, Behavior.Follow, Behavior.Wander];
 
     readonly List<PetWindow> pets = [];
     readonly DispatcherTimer timer;
@@ -39,6 +31,7 @@ public sealed class PetManager
     public PetManager()
     {
         Settings = AppSettings.Load();
+        Strings.Use(Settings.Language);
         Screens = NativeMethods.GetScreenLayout();
         timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
         timer.Tick += (_, _) => Step();
@@ -142,6 +135,7 @@ public sealed class PetManager
     /// <summary>Aplica a todas las mascotas los ajustes globales y los guarda.</summary>
     public void ApplySettings()
     {
+        Strings.Use(Settings.Language);
         foreach (var pet in pets) pet.ApplyAppSettings(Settings);
         SaveSettings();
     }
@@ -167,12 +161,12 @@ public sealed class PetManager
     {
         try
         {
-            string folder = SkinLibrary.EnsureCustomFolder();
+            string folder = SkinLibrary.EnsureCustomFolder(Strings.Current);
             Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show($"No se pudo abrir la carpeta de pieles:\n{ex.Message}", "Desky");
+            MessageBox.Show(string.Format(Strings.Current.SkinsFolderFailed, ex.Message), "Desky");
         }
     }
 
@@ -201,51 +195,52 @@ public sealed class PetManager
     public void FillMenu(Forms.ToolStripItemCollection items, PetWindow? pet)
     {
         Skins.Refresh();
+        var t = Strings.Current;
 
         if (pet is not null)
         {
-            items.Add(Item(pet.Brain.Paused ? "Seguir" : "Quedarse quieta", () =>
+            items.Add(Item(pet.Brain.Paused ? t.Follow : t.Stay, () =>
             {
                 pet.SetPaused(!pet.Brain.Paused);
                 SaveSettings();
             }));
 
-            var skinMenu = new Forms.ToolStripMenuItem("Piel");
+            var skinMenu = new Forms.ToolStripMenuItem(t.Skin);
             foreach (var skin in Skins.Names)
-                skinMenu.DropDownItems.Add(Item(skin, () => { pet.SetSkin(skin); SaveSettings(); },
+                skinMenu.DropDownItems.Add(Item(t.SkinName(skin), () => { pet.SetSkin(skin); SaveSettings(); },
                     check: skin.Equals(pet.Settings.Skin, StringComparison.OrdinalIgnoreCase)));
             skinMenu.DropDownItems.Add(new Forms.ToolStripSeparator());
-            skinMenu.DropDownItems.Add(Item("Abrir carpeta de pieles propias…", OpenSkinsFolder));
+            skinMenu.DropDownItems.Add(Item(t.OpenSkinsFolder, OpenSkinsFolder));
             items.Add(skinMenu);
 
-            items.Add(Item("Quitar esta mascota", () => RemovePet(pet), enabled: pets.Count > 1));
+            items.Add(Item(t.RemovePet, () => RemovePet(pet), enabled: pets.Count > 1));
             items.Add(new Forms.ToolStripSeparator());
         }
         else
         {
-            items.Add(Item(AllPaused ? "Reanudar todas" : "Pausar todas", TogglePauseAll, enabled: PetsVisible));
+            items.Add(Item(AllPaused ? t.ResumeAll : t.PauseAll, TogglePauseAll, enabled: PetsVisible));
         }
 
-        var addMenu = new Forms.ToolStripMenuItem("Añadir mascota") { Enabled = pets.Count < AppSettings.MaxPets };
-        foreach (var skin in Skins.Names) addMenu.DropDownItems.Add(Item(skin, () => AddPet(skin)));
+        var addMenu = new Forms.ToolStripMenuItem(t.AddPet) { Enabled = pets.Count < AppSettings.MaxPets };
+        foreach (var skin in Skins.Names) addMenu.DropDownItems.Add(Item(t.SkinName(skin), () => AddPet(skin)));
         items.Add(addMenu);
 
-        items.Add(SubMenu("Comportamiento", Behaviors, b => b.Label, b => Settings.Behavior == b.Behavior,
-            b => Settings.Behavior = b.Behavior));
-        items.Add(SubMenu("Tamaño", Sizes, s => s.Label, s => Settings.Scale == s.Scale,
-            s => Settings.Scale = s.Scale));
-        items.Add(SubMenu("Velocidad", Speeds, s => s.Label, s => Math.Abs(Settings.Speed - s.Speed) < 0.01,
-            s => Settings.Speed = s.Speed));
+        items.Add(SubMenu(t.Behavior, Behaviors, t.BehaviorName, b => Settings.Behavior == b,
+            b => Settings.Behavior = b));
+        items.Add(SubMenu(t.Size, Scales, s => t.SizeNames[Array.IndexOf(Scales, s)], s => Settings.Scale == s,
+            s => Settings.Scale = s));
+        items.Add(SubMenu(t.Speed, Speeds, s => t.SpeedNames[Array.IndexOf(Speeds, s)],
+            s => Math.Abs(Settings.Speed - s) < 0.01, s => Settings.Speed = s));
 
-        items.Add(Item("Siempre encima", () => { Settings.Topmost = !Settings.Topmost; ApplySettings(); },
+        items.Add(Item(t.AlwaysOnTop, () => { Settings.Topmost = !Settings.Topmost; ApplySettings(); },
             check: Settings.Topmost));
-        items.Add(Item("Bocadillos", () => { Settings.ShowBubbles = !Settings.ShowBubbles; ApplySettings(); },
+        items.Add(Item(t.Bubbles, () => { Settings.ShowBubbles = !Settings.ShowBubbles; ApplySettings(); },
             check: Settings.ShowBubbles));
-        items.Add(Item("Iniciar con Windows", ToggleStartWithWindows, check: StartupRegistration.IsEnabled()));
-        items.Add(Item("Ajustes…", OpenSettings));
+        items.Add(Item(t.StartWithWindows, ToggleStartWithWindows, check: StartupRegistration.IsEnabled()));
+        items.Add(Item(t.SettingsMenu, OpenSettings));
         items.Add(new Forms.ToolStripSeparator());
-        items.Add(Item(PetsVisible ? "Ocultar" : "Mostrar", ToggleVisible));
-        items.Add(Item("Cerrar Desky", Exit));
+        items.Add(Item(PetsVisible ? t.Hide : t.Show, ToggleVisible));
+        items.Add(Item(t.Exit, Exit));
     }
 
     void ToggleStartWithWindows()
@@ -256,7 +251,7 @@ public sealed class PetManager
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
-            MessageBox.Show($"No se pudo cambiar el inicio con Windows:\n{ex.Message}", "Desky");
+            MessageBox.Show(string.Format(Strings.Current.StartupFailed, ex.Message), "Desky");
         }
     }
 

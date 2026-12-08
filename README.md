@@ -7,22 +7,25 @@ la pantalla, se echa la siesta y maúlla. Versión mejorada de EkoNeko.
 
 | Acción | Qué hace |
 |---|---|
-| Clic izquierdo sobre la mascota | Se queda quieta / vuelve a seguirte |
-| Mantener pulsado y mover | Arrastrarla a otro sitio |
-| Clic derecho sobre la mascota | Menú de esa mascota (piel, quitarla) y menú general |
+| Clic izquierdo sobre el gato | Se queda quieto / vuelve a seguirte |
+| Mantener pulsado y mover | Arrastrarlo a otro sitio |
+| Clic derecho sobre el gato | Menú de ese gato (piel, quitarlo) y menú general |
 | Icono de la bandeja | El mismo menú general; doble clic para ocultar o mostrar |
 
-Desde el menú: añadir mascotas (hasta 8), elegir comportamiento, tamaño y velocidad,
-"Siempre encima", bocadillos, iniciar con Windows y **Ajustes…** (horario de sueño).
+Desde el menú: añadir gatos (hasta 8), elegir comportamiento, tamaño y velocidad,
+"Siempre encima", bocadillos, iniciar con Windows y **Ajustes…** (idioma y horario de sueño).
+
+**Idioma:** inglés (por defecto) o español, en **Settings… / Ajustes…** → *Language / Idioma*.
+Desky es macho: en español se habla de él en masculino.
 
 ## Comportamientos
 
 - **Natural** (por defecto): a ratos te sigue y a ratos se aburre y se va a pasear.
-  Si mueves el cursor deprisa cerca de ella mientras pasea, le pica la curiosidad y vuelve.
+  Si mueves el cursor deprisa cerca de él mientras pasea, le pica la curiosidad y vuelve.
 - **Seguir siempre el cursor**: como EkoNeko.
 - **Pasear por la pantalla**: va a su aire.
 
-En el **horario de sueño** (Ajustes…) todas se van a una esquina y duermen en fila.
+En el **horario de sueño** (Ajustes…) todos se van a una esquina y duermen en fila.
 Funciona con varios monitores, aunque tengan distinto escalado.
 
 ## Pieles
@@ -48,7 +51,8 @@ dotnet run --project Desky.Simulacion                # comprobar el comportamien
 
 - `Desky/Pet/`: el comportamiento (`PetBrain`), animaciones, monitores y frases. No usa WPF,
   por eso `Desky.Simulacion` lo puede probar.
-- `Desky/PetManager.cs`: reloj común, varias mascotas, menús y ajustes.
+- `Desky/PetManager.cs`: reloj común, varios gatos, menús y ajustes.
+- `Desky/Strings.cs`: todos los textos de la interfaz, en inglés y en español.
 - `Desky/PetWindow.xaml`, `BubbleWindow.xaml`, `SettingsWindow.xaml`: las ventanas.
 - `Desky/Interop/NativeMethods.cs`: llamadas a Windows (todo en píxeles físicos).
 

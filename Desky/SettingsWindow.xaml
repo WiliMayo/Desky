@@ -1,7 +1,7 @@
 <Window x:Class="Desky.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Ajustes de Desky"
+        Title="Desky"
         Width="460"
         SizeToContent="Height"
         ResizeMode="NoResize"
@@ -31,9 +31,10 @@
         </Style>
     </Window.Resources>
 
+    <!-- Los textos los pone SettingsWindow.ApplyTexts, en el idioma elegido. -->
     <StackPanel Margin="20,8,20,16">
         <!-- Comportamiento -->
-        <TextBlock Text="Comportamiento" Style="{StaticResource Section}" />
+        <TextBlock x:Name="BehaviorTitle" Style="{StaticResource Section}" />
         <ComboBox x:Name="BehaviorBox" />
 
         <Grid Margin="0,10,0,0">
@@ -46,53 +47,54 @@
                 <RowDefinition />
                 <RowDefinition />
             </Grid.RowDefinitions>
-            <TextBlock Text="Velocidad" VerticalAlignment="Center" />
+            <TextBlock x:Name="SpeedTitle" VerticalAlignment="Center" />
             <Slider x:Name="SpeedSlider" Grid.Column="1" Minimum="1" Maximum="5" TickFrequency="0.5"
                     IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center"
                     ValueChanged="SpeedSlider_ValueChanged" />
             <TextBlock x:Name="SpeedLabel" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-            <TextBlock Grid.Row="1" Text="Tamaño" VerticalAlignment="Center" Margin="0,8,0,0" />
+            <TextBlock x:Name="SizeTitle" Grid.Row="1" VerticalAlignment="Center" Margin="0,8,0,0" />
             <ComboBox x:Name="SizeBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0" />
         </Grid>
 
         <!-- General -->
-        <TextBlock Text="General" Style="{StaticResource Section}" />
-        <CheckBox x:Name="TopmostBox" Content="Siempre por encima de las demás ventanas" />
-        <CheckBox x:Name="BubblesBox" Content="Mostrar bocadillos (¡Miau!, ¡MEOW!…)" />
-        <CheckBox x:Name="StartupBox" Content="Iniciar con Windows" />
+        <TextBlock x:Name="GeneralTitle" Style="{StaticResource Section}" />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+            <TextBlock x:Name="LanguageTitle" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ComboBox x:Name="LanguageBox" MinWidth="140" SelectionChanged="LanguageBox_SelectionChanged" />
+        </StackPanel>
+        <CheckBox x:Name="TopmostBox" />
+        <CheckBox x:Name="BubblesBox" />
+        <CheckBox x:Name="StartupBox" />
 
         <!-- Horario de sueño -->
-        <TextBlock Text="Horario de sueño" Style="{StaticResource Section}" />
-        <CheckBox x:Name="SleepBox" Content="Irse a dormir a una esquina en este horario" />
+        <TextBlock x:Name="SleepTitle" Style="{StaticResource Section}" />
+        <CheckBox x:Name="SleepBox" />
         <StackPanel Margin="22,6,0,0" IsEnabled="{Binding IsChecked, ElementName=SleepBox}">
             <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Desde las" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBox x:Name="SleepStartBox" ToolTip="Hora de dormir (HH:mm)" />
-                <TextBlock Text="hasta las" VerticalAlignment="Center" Margin="10,0,6,0" />
-                <TextBox x:Name="SleepEndBox" ToolTip="Hora de despertar (HH:mm)" />
+                <TextBlock x:Name="SleepFromText" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBox x:Name="SleepStartBox" />
+                <TextBlock x:Name="SleepUntilText" VerticalAlignment="Center" Margin="10,0,6,0" />
+                <TextBox x:Name="SleepEndBox" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                <TextBlock Text="Esquina" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <TextBlock x:Name="CornerTitle" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox x:Name="CornerBox" MinWidth="170" />
             </StackPanel>
         </StackPanel>
 
         <!-- Pieles -->
-        <TextBlock Text="Pieles" Style="{StaticResource Section}" />
-        <TextBlock TextWrapping="Wrap" Foreground="#555">
-            Cambia la piel de una mascota con clic derecho sobre ella → Piel.
-            También puedes crear pieles propias con tus PNG.
-        </TextBlock>
-        <Button Content="Abrir carpeta de pieles propias…" HorizontalAlignment="Left"
+        <TextBlock x:Name="SkinsTitle" Style="{StaticResource Section}" />
+        <TextBlock x:Name="SkinsHelpText" TextWrapping="Wrap" Foreground="#555" />
+        <Button x:Name="OpenSkinsButton" HorizontalAlignment="Left"
                 Padding="10,3" Margin="0,8,0,0" Click="OpenSkins_Click" />
 
         <TextBlock x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="0,12,0,0"
                    Visibility="Collapsed" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button Content="Aceptar" IsDefault="True" MinWidth="90" Padding="10,4" Click="Accept_Click" />
-            <Button Content="Cancelar" IsCancel="True" MinWidth="90" Padding="10,4" Margin="8,0,0,0"
+            <Button x:Name="OkButton" IsDefault="True" MinWidth="90" Padding="10,4" Click="Accept_Click" />
+            <Button x:Name="CancelButton" IsCancel="True" MinWidth="90" Padding="10,4" Margin="8,0,0,0"
                     Click="Cancel_Click" />
         </StackPanel>
     </StackPanel>

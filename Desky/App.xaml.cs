@@ -58,8 +58,7 @@ public partial class App : Application
 
         if (errorShown) return;
         errorShown = true;
-        MessageBox.Show($"Desky tuvo un error pero sigue funcionando:\n\n{e.Exception.Message}\n\n" +
-                        "Los detalles están en %AppData%\\Desky\\error.log", "Desky",
+        MessageBox.Show(string.Format(Strings.Current.UnexpectedError, e.Exception.Message), "Desky",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 

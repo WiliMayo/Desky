@@ -24,6 +24,7 @@ public sealed class AppSettings
     public const int MinScale = 1, MaxScale = 4, MaxPets = 8;
     public const double MinSpeed = 1, MaxSpeed = 5;
 
+    public Language Language { get; set; } = Language.English;
     public bool Topmost { get; set; } = true;
 
     /// <summary>Píxeles de pantalla por píxel del sprite, con el escalado de Windows al 100 %.</summary>
@@ -75,6 +76,7 @@ public sealed class AppSettings
         Scale = Math.Clamp(Scale, MinScale, MaxScale);
         Speed = double.IsFinite(Speed) ? Math.Clamp(Speed, MinSpeed, MaxSpeed) : 2.5;
         if (!Enum.IsDefined(Behavior)) Behavior = Behavior.Natural;
+        if (!Enum.IsDefined(Language)) Language = Language.English;
         Sleep ??= new SleepSchedule();
         if (!Enum.IsDefined(Sleep.Corner)) Sleep.Corner = Corner.BottomRight;
         Pets = (Pets ?? []).Where(p => p is not null).Take(MaxPets).ToList();

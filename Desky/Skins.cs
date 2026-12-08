@@ -100,25 +100,11 @@ public sealed class SkinLibrary
     }
 
     /// <summary>Crea la carpeta de pieles propias con una explicación, y devuelve su ruta.</summary>
-    public static string EnsureCustomFolder()
+    public static string EnsureCustomFolder(Strings text)
     {
         Directory.CreateDirectory(CustomFolder);
-        string readme = Path.Combine(CustomFolder, "Léeme.txt");
-        if (!File.Exists(readme))
-        {
-            File.WriteAllText(readme,
-                """
-                Pieles propias de Desky
-                =======================
-
-                Crea aquí una carpeta por piel (su nombre es el que verás en el menú)
-                y pon dentro PNG de 32x32 con los mismos nombres que los sprites
-                originales: Eko_stand.png, MovDer1.png, Neko_dormido1.png, etc.
-
-                Los sprites que falten se toman del gato naranja original.
-                Para ver la piel nueva, vuelve a abrir el menú de Desky.
-                """);
-        }
+        string readme = Path.Combine(CustomFolder, text.SkinsReadmeFile);
+        if (!File.Exists(readme)) File.WriteAllText(readme, text.SkinsReadme);
         return CustomFolder;
     }
 
