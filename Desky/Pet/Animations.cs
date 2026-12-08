@@ -18,23 +18,84 @@ public static class Animations
 {
     const double WalkFrame = 0.20;
     const double ScratchFrame = 0.20;
-    const double IdleTick = 0.65;   // igual que el temporizador de reposo de EkoNeko
+    const double IdleTick = 0.65;   // ritmo del sueño por horario
 
     public static readonly Animation Alert = new(0, F("Eko_alert", 1));
 
     /// <summary>
-    /// Reposo, igual que EkoNeko: quieto, se lame, se rasca, bosteza y se duerme.
+    /// Reposo al alcanzar el cursor (o al pararse a descansar), distinto cada vez: se sienta,
+    /// hace unas cuantas cosas al azar con pausas de duración variable (lamerse, rascarse,
+    /// bostezar, quedarse mirando), y cuando le entra el sueño bosteza y se duerme.
     /// Al llegar al final repite solo los dos fotogramas de dormir.
     /// </summary>
-    public static readonly Animation Idle = new(loopFrom: 13,
-        F("Eko_stand", IdleTick * 4),
-        F("Eko_lame", IdleTick), F("Eko_stand", IdleTick),
-        F("Eko_lame", IdleTick), F("Eko_stand", IdleTick),
-        F("Eko_rasca", IdleTick), F("Eko_rasca2", IdleTick),
-        F("Eko_rasca", IdleTick), F("Eko_rasca2", IdleTick),
-        F("Eko_rasca", IdleTick),
-        F("Eko_stand", IdleTick), F("Eko_bostezo", IdleTick), F("Eko_stand", IdleTick),
-        F("Neko_dormido1", IdleTick), F("Neko_dormido2", IdleTick));
+    public static Animation RandomIdle(Random rng)
+    {
+        var frames = new List<AnimFrame>();
+        double Between(double min, double max) => min + rng.NextDouble() * (max - min);
+        void Sit(double min, double max) => frames.Add(F("Eko_stand", Between(min, max)));
+
+        Sit(0.8, 2.5);   // recién llegado: se queda un momento quieto
+
+        IdleAction last = IdleAction.Stare;
+        int actions = rng.Next(2, 6);
+        for (int i = 0; i < actions; i++)
+        {
+            var action = PickIdleAction(rng, last);
+            last = action;
+            switch (action)
+            {
+                case IdleAction.Lick:
+                    for (int n = rng.Next(2, 5); n > 0; n--)
+                    {
+                        frames.Add(F("Eko_lame", Between(0.35, 0.75)));
+                        frames.Add(F("Eko_stand", Between(0.2, 0.6)));
+                    }
+                    break;
+                case IdleAction.Scratch:
+                    for (int n = rng.Next(3, 8); n > 0; n--)
+                    {
+                        frames.Add(F("Eko_rasca", Between(0.15, 0.3)));
+                        frames.Add(F("Eko_rasca2", Between(0.15, 0.3)));
+                    }
+                    frames.Add(F("Eko_rasca", Between(0.2, 0.5)));
+                    break;
+                case IdleAction.Yawn:
+                    frames.Add(F("Eko_bostezo", Between(0.7, 1.4)));
+                    break;
+                case IdleAction.Stare:
+                    Sit(2, 5);   // simplemente se queda mirando
+                    break;
+            }
+            Sit(0.6, 3);
+        }
+
+        // Le entra el sueño.
+        frames.Add(F("Eko_bostezo", Between(0.9, 1.6)));
+        Sit(0.5, 1.5);
+        int sleepFrom = frames.Count;
+        double breath = Between(0.8, 1.25);   // ritmo de la respiración dormido
+        frames.Add(F("Neko_dormido1", breath));
+        frames.Add(F("Neko_dormido2", breath * Between(0.9, 1.1)));
+        return new Animation(sleepFrom, [.. frames]);
+    }
+
+    enum IdleAction { Lick, Scratch, Yawn, Stare }
+
+    /// <summary>Elige qué hacer, sin repetir lo mismo dos veces seguidas.</summary>
+    static IdleAction PickIdleAction(Random rng, IdleAction last)
+    {
+        (IdleAction Action, int Weight)[] options =
+            [(IdleAction.Lick, 3), (IdleAction.Scratch, 3), (IdleAction.Yawn, 1), (IdleAction.Stare, 2)];
+        var allowed = options.Where(o => o.Action != last).ToArray();
+        int roll = rng.Next(allowed.Sum(o => o.Weight));
+        foreach (var (action, weight) in allowed)
+            if ((roll -= weight) < 0) return action;
+        return allowed[^1].Action;
+    }
+
+    /// <summary>Los sprites que puede usar el reposo.</summary>
+    static readonly string[] IdleSprites =
+        ["Eko_stand", "Eko_lame", "Eko_rasca", "Eko_rasca2", "Eko_bostezo", "Neko_dormido1", "Neko_dormido2"];
 
     /// <summary>Horario de sueño: bosteza y se duerme enseguida.</summary>
     public static readonly Animation Sleep = new(loopFrom: 2,
@@ -69,8 +130,8 @@ public static class Animations
 
     /// <summary>Todos los sprites que usan las animaciones (para precargarlos).</summary>
     public static IEnumerable<string> AllSprites =>
-        new[] { Alert, Idle, Sleep, Dragged }.Concat(walk.Values).Concat(scratch.Values)
-            .SelectMany(a => a.Frames).Select(f => f.Sprite).Distinct();
+        new[] { Alert, Sleep, Dragged }.Concat(walk.Values).Concat(scratch.Values)
+            .SelectMany(a => a.Frames).Select(f => f.Sprite).Concat(IdleSprites).Distinct();
 
     static AnimFrame F(string sprite, double seconds) => new(sprite, seconds);
     static Animation TwoFrames(string prefix, double seconds) =>

@@ -42,8 +42,18 @@ var dirs = new (Vec v, string s)[] { (new(1,0),"MovDer"), (new(0,-1),"MovSup"), 
 Check(dirs.All(d => Animations.Walk(PetBrain.DirectionOf(d.v)).Frames[0].Sprite == d.s + "1"), "las 8 direcciones usan el sprite correcto");
 Run(c1 + new Vec(10, 10), 1);
 Check(b.State == PetState.Resting, "movimiento pequeño no la despierta");
-var seen = new HashSet<string>(); double tt = 0; while (tt < 20) { b.Update(dt, c1 + new Vec(10, 10), scr); seen.Add(b.Sprite); tt += dt; }
-Check(seen.IsSupersetOf(new[]{"Eko_stand","Eko_lame","Eko_rasca","Eko_rasca2","Eko_bostezo","Neko_dormido1","Neko_dormido2"}), "reposo completo hasta dormir");
+double tt = 0; while (tt < 60 && !b.IsAsleep) { b.Update(dt, c1 + new Vec(10, 10), scr); tt += dt; }
+Check(b.IsAsleep, $"en reposo acaba durmiéndose ({tt:F0} s)");
+// El reposo es distinto cada vez, pero siempre termina durmiendo y usa todos los gestos.
+var idleRng = new Random(7);
+var idles = Enumerable.Range(0, 50).Select(_ => Animations.RandomIdle(idleRng)).ToList();
+var idleSigs = idles.Select(a => string.Join(",", a.Frames.Select(f => f.Sprite))).ToList();
+Check(idleSigs.Distinct().Count() >= 45, $"secuencias de reposo variadas ({idleSigs.Distinct().Count()} distintas de 50)");
+Check(idles.All(a => a.Frames.Skip(a.LoopFrom).All(f => f.Sprite.StartsWith("Neko_dormido"))), "todas acaban en bucle de dormir");
+var idleSeen = idles.SelectMany(a => a.Frames).Select(f => f.Sprite).ToHashSet();
+Check(idleSeen.IsSupersetOf(new[]{"Eko_stand","Eko_lame","Eko_rasca","Eko_rasca2","Eko_bostezo","Neko_dormido1","Neko_dormido2"}), "usa lamerse, rascarse, bostezar y dormir");
+var untilSleep = idles.Select(a => a.Frames.Take(a.LoopFrom).Sum(f => f.Seconds)).ToList();
+Check(untilSleep.Min() > 4 && untilSleep.Max() < 60, $"tarda en dormirse entre {untilSleep.Min():F0} y {untilSleep.Max():F0} s");
 var c3 = new Vec(c1.X, 1070);
 Run(c3, 0.6); Run(c3, 10, () => b.State != PetState.Chasing);
 Check(b.State == PetState.WallScratch && b.Sprite.StartsWith("RascaInf"), $"cursor en la barra de tareas → araña abajo ({b.Sprite})");

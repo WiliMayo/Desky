@@ -123,7 +123,7 @@ public sealed class PetBrain
         State = PetState.Resting;
         restCursor = cursor;
         restTimer = Between(3, 8);
-        player.Play(Animations.Idle);
+        player.Play(Animations.RandomIdle(rng));
     }
 
     public void SetPaused(bool paused, Vec cursor)
@@ -428,7 +428,7 @@ public sealed class PetBrain
         if (State == PetState.Resting) return;     // ya estaba en reposo: no reiniciar la animación
         State = PetState.Resting;
         restTimer = Between(3, 10);
-        player.Play(Animations.Idle);
+        player.Play(Animations.RandomIdle(rng));
     }
 
     void RestAWhile(Vec cursor, double min, double max)
