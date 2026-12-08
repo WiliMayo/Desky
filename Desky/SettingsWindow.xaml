@@ -59,7 +59,7 @@
         <!-- General -->
         <TextBlock Text="General" Style="{StaticResource Section}" />
         <CheckBox x:Name="TopmostBox" Content="Siempre por encima de las demás ventanas" />
-        <CheckBox x:Name="BubblesBox" Content="Mostrar bocadillos (¡Miau!, Zzz…)" />
+        <CheckBox x:Name="BubblesBox" Content="Mostrar bocadillos (¡Miau!, ¡MEOW!…)" />
         <CheckBox x:Name="StartupBox" Content="Iniciar con Windows" />
 
         <!-- Horario de sueño -->

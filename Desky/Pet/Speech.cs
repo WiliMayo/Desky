@@ -1,19 +1,22 @@
 namespace Desky.Pet;
 
-/// <summary>Las frases de los bocadillos, agrupadas por situación.</summary>
+/// <summary>
+/// Las frases de los bocadillos, agrupadas por situación. Todas son variantes de "miau" o "meow":
+/// el tono (sorpresa, sueño, protesta) se nota en las mayúsculas, las letras alargadas y los signos.
+/// </summary>
 public static class Speech
 {
-    public static readonly string[] Chatter = ["¡Miau!", "Miau~", "Meow", "Nya~", "Mrrr…", "*ronronea*", "Prrr~"];
-    public static readonly string[] Curious = ["¿Miau?", "¿Mrr?", "¿Eh?", "¿Jugamos?"];
-    public static readonly string[] Caught = ["¡Te atrapé!", "¡Miau!", "¡Ja!"];
-    public static readonly string[] Sleepy = ["Zzz…", "Zzz… zzz…", "*bosteza*"];
-    public static readonly string[] Dragged = ["¡Bájame!", "¡Miaaau!", "¡Eh!", "¡Uy!"];
-    public static readonly string[] Paused = ["¿Miau?", "Vale, me quedo aquí", "*se sienta*"];
-    public static readonly string[] Resumed = ["¡Miau!", "¡Allá voy!", "¡Nya!"];
-    public static readonly string[] GoodNight = ["Buenas noches…", "Hora de dormir", "*bosteza*"];
-    public static readonly string[] GoodMorning = ["¡Buenos días!", "¡Miau! Ya desperté", "*se estira*"];
-    public static readonly string[] Hello = ["¡Hola!", "¡Miau! ¡Hola!", "¡Nya! ¿Qué tal?"];
-    public static readonly string[] LeaveMeAlone = ["Zzz… déjame dormir", "Mmm… cinco minutos más"];
+    public static readonly string[] Chatter = ["¡Miau!", "Miau~", "Meow", "miau miau", "Meeeow~", "Miiiau"];
+    public static readonly string[] Curious = ["¿Miau?", "¿Meow?", "¿Miiiau?", "¿¿Meeow??"];
+    public static readonly string[] Caught = ["¡MEOW!", "¡MIAAAU!", "¡Miau, miau, miau!"];
+    public static readonly string[] Sleepy = ["miau…", "meeow…", "miiiaaau…"];
+    public static readonly string[] Dragged = ["¡Miaaaaaaauuuu!", "¡MEEEEOW!", "¡¿MIAU?!"];
+    public static readonly string[] Paused = ["Miau.", "Meow."];
+    public static readonly string[] Resumed = ["¡Miau miau!", "¡Meow meow!"];
+    public static readonly string[] GoodNight = ["Miaaauuu…", "Meeeoooow…", "miau… miau…"];
+    public static readonly string[] GoodMorning = ["¡Miaaau!", "¡Meeeow!", "¡MIAU MIAU!"];
+    public static readonly string[] Hello = ["¡Miau! ¡Miau!", "¡Meow~!", "¡Miiiaaau~!"];
+    public static readonly string[] LeaveMeAlone = ["mmmiau…", "mmmeow…"];
 
     public static string Pick(string[] options, Random rng) => options[rng.Next(options.Length)];
 }
