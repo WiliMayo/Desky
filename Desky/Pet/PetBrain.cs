@@ -70,6 +70,8 @@ public sealed class PetBrain
     const double DropCalmSeconds = 3.0;        // tras soltarla, no persigue enseguida
     const double CaughtAfterSeconds = 3.0;     // solo celebra si la persecución fue larga
     const double CuriousCursorSpeed = 8;       // cuerpos/s: un cursor rápido cerca le llama la atención
+    const double WakeFromSleepChance = 0.5;     // al alejar el cursor estando dormido, probabilidad de despertarse
+    const double SleepOnMinSeconds = 3, SleepOnMaxSeconds = 6;   // si sigue durmiendo, tiempo sin volver a intentarlo
     const double CuriousRadiusBodies = 2;     // desde su centro: solo si el cursor pasa cerca
 
     static readonly Vec[] SlotSides = [new(1, 1), new(-1, 1), new(1, -1), new(-1, -1)];
@@ -216,7 +218,11 @@ public sealed class PetBrain
                 if (Paused) break;
                 if (FollowsCursor)
                 {
-                    if (calmTimer <= 0 && ShouldWake(cursor)) EnterAlert();
+                    if (calmTimer <= 0 && ShouldWake(cursor))
+                    {
+                        if (!IsAsleep || rng.NextDouble() < WakeFromSleepChance) EnterAlert();
+                        else KeepSleeping(cursor);
+                    }
                 }
                 else if ((restTimer -= dt) <= 0)
                 {
@@ -429,6 +435,18 @@ public sealed class PetBrain
         State = PetState.Resting;
         restTimer = Between(3, 10);
         player.Play(Animations.RandomIdle(rng));
+    }
+
+    /// <summary>
+    /// Dormido, ha notado que el cursor se alejó pero decide no levantarse. Toma esa posición
+    /// del cursor como nueva referencia: solo volverá a pensárselo si el cursor se mueve otra vez
+    /// después de un rato.
+    /// </summary>
+    void KeepSleeping(Vec cursor)
+    {
+        restCursor = cursor;
+        calmTimer = Between(SleepOnMinSeconds, SleepOnMaxSeconds);
+        if (rng.NextDouble() < 0.4) Say(Speech.Sleepy);
     }
 
     void RestAWhile(Vec cursor, double min, double max)

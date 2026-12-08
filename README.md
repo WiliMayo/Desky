@@ -23,6 +23,11 @@ Desky es macho: en español se habla de él en masculino.
 - **Natural** (por defecto): a ratos te sigue y a ratos se aburre y se va a pasear.
   Si mueves el cursor deprisa cerca de él mientras pasea, le pica la curiosidad y vuelve.
 - **Seguir siempre el cursor**: como EkoNeko.
+
+Cuando te alcanza se sienta y hace cosas al azar (lamerse, rascarse, bostezar) hasta dormirse.
+Si ya se durmió y alejas el cursor, la mitad de las veces se despierta para seguirte y la otra
+mitad sigue durmiendo (a veces murmura algo); si sigues moviendo el cursor, vuelve a pensárselo
+cada pocos segundos.
 - **Pasear por la pantalla**: va a su aire.
 
 En el **horario de sueño** (Ajustes…) todos se van a una esquina y duermen en fila.

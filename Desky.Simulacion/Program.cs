@@ -44,6 +44,27 @@ Run(c1 + new Vec(10, 10), 1);
 Check(b.State == PetState.Resting, "movimiento pequeño no la despierta");
 double tt = 0; while (tt < 60 && !b.IsAsleep) { b.Update(dt, c1 + new Vec(10, 10), scr); tt += dt; }
 Check(b.IsAsleep, $"en reposo acaba durmiéndose ({tt:F0} s)");
+// Dormido, al alejar el cursor a veces se despierta y a veces sigue durmiendo.
+int woke = 0, slept = 0; bool wakesLater = true;
+for (int seed = 100; seed < 160; seed++)
+{
+    b = new PetBrain(seed) { Size = 64, Behavior = Behavior.Follow };
+    var home = new Vec(900, 500);
+    b.Reset(new Vec(908, 508), home, scr);
+    Run(home, 60, () => b.IsAsleep);
+    Run(home + new Vec(300, 0), 1);
+    if (b.State == PetState.Resting && b.IsAsleep)
+    {
+        slept++;
+        // Si sigue durmiendo y el cursor se sigue moviendo, tarde o temprano se despierta.
+        bool up = false;
+        for (int k = 1; k <= 30 && !up; k++) { Run(home + new Vec(300 + 50 * k, 0), 1); up = b.State != PetState.Resting; }
+        wakesLater &= up;
+    }
+    else woke++;
+}
+Check(woke >= 15 && slept >= 15, $"dormido, al alejar el cursor: {woke} se despiertan, {slept} siguen durmiendo (de 60)");
+Check(wakesLater, "si sigue durmiendo, al seguir moviendo el cursor acaba despertándose");
 // El reposo es distinto cada vez, pero siempre termina durmiendo y usa todos los gestos.
 var idleRng = new Random(7);
 var idles = Enumerable.Range(0, 50).Select(_ => Animations.RandomIdle(idleRng)).ToList();
