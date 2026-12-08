@@ -70,7 +70,7 @@ public sealed class PetBrain
     const double DropCalmSeconds = 3.0;        // tras soltarla, no persigue enseguida
     const double CaughtAfterSeconds = 3.0;     // solo celebra si la persecución fue larga
     const double CuriousCursorSpeed = 8;       // cuerpos/s: un cursor rápido cerca le llama la atención
-    const double CuriousRadiusBodies = 5;
+    const double CuriousRadiusBodies = 2;     // desde su centro: solo si el cursor pasa cerca
 
     static readonly Vec[] SlotSides = [new(1, 1), new(-1, 1), new(1, -1), new(-1, -1)];
 

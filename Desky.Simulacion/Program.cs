@@ -112,6 +112,10 @@ for (int i = 0; i < 60 * 600; i++) { b.Update(dt, cn, scr); time += dt; if (b.Mo
 Check(moods.Count >= 4, $"cambia de humor varias veces en 10 min ({moods.Count} cambios: {string.Join(" ", moods.Select(m => $"{m.t:F0}s→{m.m}"))})");
 // curiosidad: en modo merodear, mover el cursor rápido cerca la atrae
 while (b.Mood != Mood.Wander) b.Update(dt, cn, scr);
+var far = b.Position + new Vec(200, 0);   // a unos 3 cuerpos: demasiado lejos para llamarle la atención
+b.Update(dt, far, scr); b.Update(dt, far + new Vec(40, 0), scr);
+Check(b.Mood == Mood.Wander, $"cursor rápido a 3 cuerpos → sigue paseando ({b.Mood})");
+b.TakeSpeech();
 speeches.Clear();
 var near = b.Position + new Vec(100, 0);
 b.Update(dt, near, scr); b.Update(dt, near + new Vec(40, 0), scr);
