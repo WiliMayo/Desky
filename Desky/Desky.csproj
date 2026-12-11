@@ -13,7 +13,7 @@
     <!-- WFO0003 es para apps WinForms; esta app es WPF y declara el DPI en app.manifest. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <Product>Desky</Product>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
   </PropertyGroup>
 
   <!-- WinForms se usa solo con el alias Forms; así no choca con los tipos de WPF. -->
