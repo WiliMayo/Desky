@@ -54,6 +54,7 @@ public sealed class Strings
     public required string LanguageLabel { get; init; }
     public required string AlwaysOnTopLong { get; init; }
     public required string BubblesLong { get; init; }
+    public required string HideInFullscreen { get; init; }
     public required string SleepSection { get; init; }
     public required string SleepEnabled { get; init; }
     public required string SleepFrom { get; init; }
@@ -122,6 +123,7 @@ public sealed class Strings
         LanguageLabel = "Language",
         AlwaysOnTopLong = "Always on top of other windows",
         BubblesLong = "Show speech bubbles (Meow!, Miau!…)",
+        HideInFullscreen = "Hide while a game or video is full screen",
         SleepSection = "Sleep schedule",
         SleepEnabled = "Go to sleep in a corner during these hours",
         SleepFrom = "From",
@@ -191,6 +193,7 @@ public sealed class Strings
         LanguageLabel = "Idioma",
         AlwaysOnTopLong = "Siempre por encima de las demás ventanas",
         BubblesLong = "Mostrar bocadillos (¡Miau!, ¡MEOW!…)",
+        HideInFullscreen = "Esconderse con juegos o vídeos a pantalla completa",
         SleepSection = "Horario de sueño",
         SleepEnabled = "Irse a dormir a una esquina en este horario",
         SleepFrom = "Desde las",

@@ -209,5 +209,104 @@ b = new PetBrain(20) { Size = 64, Behavior = Behavior.Natural }; b.Reset(new Vec
 speeches.Clear(); Run(new Vec(500, 500), 600);
 Check(speeches.Count >= 5, $"habla de vez en cuando ({speeches.Count} bocadillos en 10 min: {string.Join(" | ", speeches.Take(6))}…)");
 
+Console.WriteLine("== Siesta cuando no estás");
+scr = one;
+b = new PetBrain(30) { Size = 64, Behavior = Behavior.Follow };
+var ca = new Vec(800, 400);
+b.Reset(new Vec(808, 408), ca, scr);
+Run(ca, 1);
+for (int i = 0; i < 60 * 4; i++) b.Update(dt, ca, scr, away: true);
+Check(b.State == PetState.Napping && b.IsAsleep, $"sin tocar el ordenador se duerme donde está ({b.State}, {b.Sprite})");
+var napAt = b.Position;
+for (int i = 0; i < 60 * 30; i++) b.Update(dt, ca + new Vec(300, 0), scr, away: true);
+Check(b.State == PetState.Napping && b.Position == napAt, "mientras no estás sigue durmiendo aunque el cursor se mueva");
+speeches.Clear();
+Run(ca + new Vec(300, 0), 2.5);
+Check(b.State is PetState.Alert or PetState.Chasing && speeches.Any(s => Speech.WelcomeBack.Contains(s)),
+    $"al volver se despierta, saluda y te sigue ({b.State}, {string.Join("|", speeches)})");
+var pz = new PetBrain(31) { Size = 64, Behavior = Behavior.Follow };
+pz.Reset(new Vec(808, 408), ca, scr); pz.SetPaused(true, ca);
+for (int i = 0; i < 60 * 3; i++) pz.Update(dt, ca, scr, away: true);
+Check(pz.State == PetState.Resting, "en pausa no se echa la siesta");
+
+Console.WriteLine("== Ratos locos");
+b = new PetBrain(40) { Size = 64, Behavior = Behavior.Wander };
+b.Reset(new Vec(900, 500), new Vec(0, 0), scr);
+insideAlways = true;
+double zoomTime = 0, longestZoom = 0, zoomMaxStep = 0, walkMaxStep = 0; int zoomRuns = 0;
+for (int i = 0; i < 60 * 60 * 30; i++)
+{
+    var before = b.Position; var stateBefore = b.State;
+    b.Update(dt, new Vec(0, 0), scr);
+    double stepLen = (b.Position - before).Length;
+    if (b.State == PetState.Zoomies)
+    {
+        if (stateBefore != PetState.Zoomies) { zoomRuns++; zoomTime = 0; }
+        zoomTime += dt; longestZoom = Math.Max(longestZoom, zoomTime); zoomMaxStep = Math.Max(zoomMaxStep, stepLen);
+    }
+    else if (b.State == PetState.Wandering) walkMaxStep = Math.Max(walkMaxStep, stepLen);
+    if (!scr.InWorkArea(b.Position + new Vec(32, 32))) insideAlways = false;
+}
+Check(zoomRuns >= 3, $"de vez en cuando le da un rato loco ({zoomRuns} en 30 min)");
+Check(zoomMaxStep > 3 * walkMaxStep, $"en el rato loco corre mucho más rápido ({zoomMaxStep * 60:F0} px/s frente a {walkMaxStep * 60:F0})");
+Check(longestZoom < 20, $"el rato loco se le pasa ({longestZoom:F1} s el más largo)");
+Check(insideAlways, "siempre dentro de la pantalla");
+var zf = new PetBrain(41) { Size = 64, Behavior = Behavior.Follow };
+var cz = new Vec(900, 500);
+zf.Reset(new Vec(908, 508), cz, scr);
+// Con el cursor siempre quieto se dormiría para siempre: se mueve un poco cada 40 s.
+bool zfZoomed = false, zfBack = false;
+for (int i = 0; i < 60 * 60 * 60 && !zfBack; i++)
+{
+    if (i % (60 * 40) == 0) cz = new Vec(cz.X == 900 ? 1100 : 900, 500);
+    zf.Update(dt, cz, scr);
+    if (zf.State == PetState.Zoomies) zfZoomed = true;
+    else if (zfZoomed && zf.State == PetState.Resting && (zf.Position - Target(cz)).Length < 1) zfBack = true;
+}
+Check(zfZoomed && zfBack, $"siguiéndote, tras el rato loco vuelve junto al cursor (rato loco: {zfZoomed})");
+
+Console.WriteLine("== Gatos juntos");
+var ga = new PetBrain(50) { Size = 64, Behavior = Behavior.Wander, Slot = 0 };
+var gb = new PetBrain(51) { Size = 64, Behavior = Behavior.Wander, Slot = 1 };
+var gang = new List<PetBrain> { ga, gb };
+ga.Reset(new Vec(400, 400), new Vec(0, 0), scr); gb.Reset(new Vec(1200, 600), new Vec(0, 0), scr);
+int plays = 0, catches = 0, friendly = 0; double playFor = 0, longestPlay = 0; bool chaseFleeMatch = true;
+for (int i = 0; i < 60 * 60 * 20; i++)
+{
+    bool wasPlaying = ga.State is PetState.PlayChase or PetState.PlayFlee;
+    foreach (var g in gang) g.Update(dt, new Vec(0, 0), scr, friends: gang);
+    foreach (var g in gang) if (g.TakeSpeech() is string said) { if (Speech.Caught2.Contains(said)) catches++; if (Speech.Friend.Contains(said)) friendly++; }
+    bool playing = ga.State is PetState.PlayChase or PetState.PlayFlee;
+    if (playing && !wasPlaying) { plays++; playFor = 0; }
+    if (playing) { playFor += dt; longestPlay = Math.Max(longestPlay, playFor); }
+    if (ga.State == PetState.PlayChase && gb.State != PetState.PlayFlee) chaseFleeMatch = false;
+    if (gb.State == PetState.PlayChase && ga.State != PetState.PlayFlee) chaseFleeMatch = false;
+}
+Check(plays >= 5, $"a veces juegan a perseguirse ({plays} veces en 20 min, {catches} atrapados)");
+Check(chaseFleeMatch, "cuando uno persigue, el otro huye");
+Check(longestPlay < 12, $"el juego termina ({longestPlay:F1} s el más largo)");
+Check(friendly >= 1, $"a veces se saludan ({friendly} saludos)");
+// Uno duerme junto al cursor; el otro, paseando, a veces va a dormir a su lado.
+var sa = new PetBrain(60) { Size = 64, Behavior = Behavior.Follow, Slot = 0 };
+var sb = new PetBrain(61) { Size = 64, Behavior = Behavior.Wander, Slot = 1 };
+var duo = new List<PetBrain> { sa, sb };
+var cs = new Vec(1000, 500);
+sa.Reset(new Vec(1008, 508), cs, scr); sb.Reset(new Vec(200, 200), cs, scr);
+bool together = false;
+for (int i = 0; i < 60 * 60 * 20 && !together; i++)
+{
+    foreach (var g in duo) g.Update(dt, cs, scr, friends: duo);
+    together = sa.IsAsleep && sb.IsAsleep && sb.State == PetState.Resting && (sa.Position - sb.Position).Length < 1.2 * 64;
+}
+Check(together, "a veces se va a dormir junto a otro gato");
+// Siguiéndote, no se ponen a jugar entre ellos.
+var fa = new PetBrain(70) { Size = 64, Behavior = Behavior.Follow, Slot = 0 };
+var fb = new PetBrain(71) { Size = 64, Behavior = Behavior.Follow, Slot = 1 };
+var fl = new List<PetBrain> { fa, fb };
+fa.Reset(new Vec(500, 500), cs, scr); fb.Reset(new Vec(600, 500), cs, scr);
+bool followersPlayed = false;
+for (int i = 0; i < 60 * 60 * 10; i++) { foreach (var g in fl) g.Update(dt, cs, scr, friends: fl); if (fa.State is PetState.PlayChase or PetState.PlayFlee) followersPlayed = true; }
+Check(!followersPlayed, "mientras te siguen no se ponen a jugar entre ellos");
+
 Console.WriteLine(fails == 0 ? "\nTODO OK" : $"\n{fails} FALLOS");
 return fails;

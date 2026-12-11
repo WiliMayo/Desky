@@ -35,6 +35,7 @@ public partial class SettingsWindow : Window
         SpeedLabel.Text = SpeedSlider.Value.ToString("0.0", CultureInfo.CurrentCulture);
         TopmostBox.IsChecked = s.Topmost;
         BubblesBox.IsChecked = s.ShowBubbles;
+        FullscreenBox.IsChecked = s.HideInFullscreen;
         StartupBox.IsChecked = SafeIsStartupEnabled();
         SleepBox.IsChecked = s.Sleep.Enabled;
         SleepStartBox.Text = s.Sleep.Start.ToString("HH\\:mm", CultureInfo.InvariantCulture);
@@ -67,6 +68,7 @@ public partial class SettingsWindow : Window
         LanguageTitle.Text = text.LanguageLabel;
         TopmostBox.Content = text.AlwaysOnTopLong;
         BubblesBox.Content = text.BubblesLong;
+        FullscreenBox.Content = text.HideInFullscreen;
         StartupBox.Content = text.StartWithWindows;
         SleepTitle.Text = text.SleepSection;
         SleepBox.Content = text.SleepEnabled;
@@ -139,6 +141,7 @@ public partial class SettingsWindow : Window
         s.Speed = SpeedSlider.Value;
         s.Topmost = TopmostBox.IsChecked == true;
         s.ShowBubbles = BubblesBox.IsChecked == true;
+        s.HideInFullscreen = FullscreenBox.IsChecked == true;
         s.Sleep.Enabled = SleepBox.IsChecked == true;
         s.Sleep.Start = start;
         s.Sleep.End = end;

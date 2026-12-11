@@ -65,6 +65,7 @@
         </StackPanel>
         <CheckBox x:Name="TopmostBox" />
         <CheckBox x:Name="BubblesBox" />
+        <CheckBox x:Name="FullscreenBox" />
         <CheckBox x:Name="StartupBox" />
 
         <!-- Horario de sueño -->

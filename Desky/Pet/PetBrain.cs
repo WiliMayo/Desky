@@ -18,6 +18,14 @@ public enum PetState
     GoingToBed,
     /// <summary>Horario de sueño: duerme en su esquina.</summary>
     Sleeping,
+    /// <summary>Llevas un rato sin tocar el ordenador: se duerme donde está y te saluda al volver.</summary>
+    Napping,
+    /// <summary>Rato loco: corre a toda velocidad de un sitio a otro.</summary>
+    Zoomies,
+    /// <summary>Jugando con otro gato: lo persigue.</summary>
+    PlayChase,
+    /// <summary>Jugando con otro gato: huye de él.</summary>
+    PlayFlee,
 }
 
 /// <summary>En el comportamiento natural, qué le apetece ahora.</summary>
@@ -73,6 +81,12 @@ public sealed class PetBrain
     const double WakeFromSleepChance = 0.5;     // al alejar el cursor estando dormido, probabilidad de despertarse
     const double SleepOnMinSeconds = 3, SleepOnMaxSeconds = 6;   // si sigue durmiendo, tiempo sin volver a intentarlo
     const double CuriousRadiusBodies = 2;     // desde su centro: solo si el cursor pasa cerca
+    const double ZoomiesMinSeconds = 180, ZoomiesMaxSeconds = 480;   // tiempo despierto entre ratos locos
+    const double ZoomiesSpeedFactor = 2.4;
+    const double PlayMinSeconds = 40, PlayMaxSeconds = 120;   // cada cuánto intenta jugar con otro gato
+    const double PlayChaseSpeedFactor = 1.6, PlayFleeSpeedFactor = 1.3;
+    const double CatchBodies = 0.7;           // distancia a la que "atrapa" al otro gato
+    const double GreetBodies = 1.6;           // dos gatos a esta distancia pueden saludarse
 
     static readonly Vec[] SlotSides = [new(1, 1), new(-1, 1), new(1, -1), new(-1, -1)];
 
@@ -84,11 +98,21 @@ public sealed class PetBrain
     bool hasLastCursor;
     double stateTimer, restTimer, calmTimer, moodTimer, chatterTimer, chaseTime;
 
+    // Ratos locos, juegos con otros gatos y siesta en tu ausencia.
+    double zoomiesTimer, playTimer, greetCooldown, wakeGreetDelay = -1;
+    int zoomLegs;
+    Vec zoomTarget, fleeTarget;
+    bool napWithFriend;
+    PetBrain? playmate;
+    IReadOnlyList<PetBrain> friends = [];
+
     public PetBrain(int? seed = null)
     {
         rng = seed is int s ? new Random(s) : new Random();
         moodTimer = Between(15, 45);
         chatterTimer = Between(20, 60);
+        zoomiesTimer = Between(ZoomiesMinSeconds, ZoomiesMaxSeconds);
+        playTimer = Between(PlayMinSeconds, PlayMaxSeconds);
     }
 
     // ---- Estado visible ----
@@ -132,6 +156,7 @@ public sealed class PetBrain
     {
         if (paused == Paused) return;
         Paused = paused;
+        LeavePlay();
         if (Paused || !FollowsCursor)
         {
             EnterRest(cursor);
@@ -146,7 +171,7 @@ public sealed class PetBrain
     /// <summary>Un clic sobre la mascota: pausa o reanuda (salvo si duerme por horario).</summary>
     public void Poke(Vec cursor)
     {
-        if (State is PetState.Sleeping or PetState.GoingToBed)
+        if (State is PetState.Sleeping or PetState.GoingToBed or PetState.Napping)
         {
             Say(Speech.LeaveMeAlone);
             return;
@@ -161,6 +186,8 @@ public sealed class PetBrain
     public void BeginDrag(Vec cursor)
     {
         grabOffset = cursor - Position;
+        LeavePlay();
+        napWithFriend = false;
         State = PetState.Dragged;
         player.Play(Animations.Dragged);
         if (rng.NextDouble() < 0.6) Say(Speech.Dragged);
@@ -176,8 +203,13 @@ public sealed class PetBrain
 
     // ---- Cada fotograma ----
 
-    public void Update(double dt, Vec cursor, ScreenLayout screens, bool bedtime = false)
+    /// <param name="bedtime">Es la hora del horario de sueño.</param>
+    /// <param name="away">Llevas un rato sin tocar el ratón ni el teclado.</param>
+    /// <param name="friends">Las demás mascotas (puede incluir a esta), para jugar y saludarse.</param>
+    public void Update(double dt, Vec cursor, ScreenLayout screens, bool bedtime = false, bool away = false,
+        IReadOnlyList<PetBrain>? friends = null)
     {
+        this.friends = friends ?? [];
         double cursorSpeed = hasLastCursor && dt > 0 ? (cursor - lastCursor).Length / dt : 0;
         lastCursor = cursor;
         hasLastCursor = true;
@@ -194,6 +226,7 @@ public sealed class PetBrain
         bool inBed = State is PetState.GoingToBed or PetState.Sleeping;
         if (bedtime && !Paused && !inBed)
         {
+            LeavePlay();
             State = PetState.GoingToBed;
             Say(Speech.GoodNight);
         }
@@ -203,14 +236,21 @@ public sealed class PetBrain
             Say(Speech.GoodMorning);
         }
 
+        // Te fuiste: se echa una siesta donde está (salvo en pausa o con el horario de sueño).
+        if (away && !bedtime && !Paused && State is not (PetState.Napping or PetState.GoingToBed or PetState.Sleeping))
+            StartNap();
+
         // Si cambió su tamaño o la barra de tareas, que no quede fuera (salvo mientras camina
         // de un monitor a otro, que puede asomar por el borde).
-        if (State is not (PetState.Chasing or PetState.Wandering or PetState.GoingToBed))
+        if (State is not (PetState.Chasing or PetState.Wandering or PetState.GoingToBed
+                          or PetState.Zoomies or PetState.PlayChase or PetState.PlayFlee))
             Position = screens.WorkAreaAt(Center).ClampSquare(Position, Size);
 
         if (!bedtime && !Paused) UpdateMood(dt, cursor, cursorSpeed);
         UpdateChatter(dt);
         calmTimer -= dt;
+        greetCooldown -= dt;
+        if (!bedtime && !away && !Paused) UpdateUrges(dt, screens);
 
         switch (State)
         {
@@ -261,7 +301,14 @@ public sealed class PetBrain
                     break;
                 }
                 if (MoveTowards(wanderTarget, SpeedBodiesPerSecond * WanderSpeedFactor, dt, screens) != MoveResult.Moved)
-                    RestAWhile(cursor, 4, 20);
+                {
+                    if (napWithFriend) NapNextToFriend(cursor);
+                    else
+                    {
+                        RestAWhile(cursor, 4, 20);
+                        TryGreetFriend();
+                    }
+                }
                 break;
 
             case PetState.GoingToBed:
@@ -273,6 +320,39 @@ public sealed class PetBrain
                 break;
 
             case PetState.Sleeping:
+                break;
+
+            case PetState.Napping:
+                if (away)
+                {
+                    wakeGreetDelay = -1;
+                    break;
+                }
+                // Has vuelto: cada gato se despierta con un pequeño retraso distinto y te saluda.
+                if (wakeGreetDelay < 0) wakeGreetDelay = Between(0.2, 1.5);
+                else if ((wakeGreetDelay -= dt) <= 0)
+                {
+                    Say(Speech.WelcomeBack);
+                    if (FollowsCursor) EnterAlert();
+                    else RestAWhile(cursor, 2, 6);
+                }
+                break;
+
+            case PetState.Zoomies:
+                if (MoveTowards(zoomTarget, SpeedBodiesPerSecond * ZoomiesSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
+                {
+                    if (--zoomLegs > 0) zoomTarget = ZoomSpot(screens);
+                    else if (FollowsCursor) { State = PetState.Chasing; chaseTime = 0; }   // vuelve contigo
+                    else RestAWhile(cursor, 3, 10);
+                }
+                break;
+
+            case PetState.PlayChase:
+                UpdatePlayChase(dt, cursor, screens);
+                break;
+
+            case PetState.PlayFlee:
+                UpdatePlayFlee(dt, cursor, screens);
                 break;
         }
 
@@ -335,6 +415,7 @@ public sealed class PetBrain
             case MoveResult.Arrived:
                 if (chaseTime > CaughtAfterSeconds && rng.NextDouble() < 0.5) Say(Speech.Caught);
                 EnterRest(cursor);
+                TryGreetFriend();
                 break;
             case MoveResult.Blocked:
                 EnterWallScratch(WallFacing(goal - Position), goal);
@@ -347,7 +428,7 @@ public sealed class PetBrain
     /// en el área de trabajo de algún monitor; si el paso directo se sale (un hueco entre
     /// monitores), intenta avanzar solo en horizontal o solo en vertical.
     /// </summary>
-    MoveResult MoveTowards(Vec goal, double speed, double dt, ScreenLayout screens)
+    MoveResult MoveTowards(Vec goal, double speed, double dt, ScreenLayout screens, bool running = false)
     {
         Vec delta = goal - Position;
         double distance = delta.Length;
@@ -371,7 +452,8 @@ public sealed class PetBrain
             Vec next = Position + move;
             if (!screens.InWorkArea(next + Half)) continue;
             Position = next;
-            player.Play(Animations.Walk(DirectionOf(move)), keepPhase: true);
+            var direction = DirectionOf(move);
+            player.Play(running ? Animations.Run(direction) : Animations.Walk(direction), keepPhase: true);
             return MoveResult.Moved;
         }
         return MoveResult.Blocked;
@@ -409,6 +491,7 @@ public sealed class PetBrain
 
     void StartWander(ScreenLayout screens)
     {
+        napWithFriend = false;
         // Busca un sitio que no esté demasiado cerca, para que el paseo se note.
         for (int i = 0; i < 5; i++)
         {
@@ -457,6 +540,7 @@ public sealed class PetBrain
 
     void EnterAlert()
     {
+        napWithFriend = false;
         State = PetState.Alert;
         stateTimer = AlertSeconds;
         player.Play(Animations.Alert);
@@ -473,6 +557,188 @@ public sealed class PetBrain
     void Say(string[] options) => speech = Speech.Pick(options, rng);
 
     double Between(double min, double max) => min + rng.NextDouble() * (max - min);
+
+    // ---- Siesta en tu ausencia ----
+
+    void StartNap()
+    {
+        LeavePlay();
+        napWithFriend = false;
+        State = PetState.Napping;
+        wakeGreetDelay = -1;
+        if (!IsAsleep) player.Play(Animations.Sleep);   // bosteza y se duerme (si no dormía ya)
+    }
+
+    // ---- Ratos locos y juegos con otros gatos ----
+
+    IEnumerable<PetBrain> Others => friends.Where(f => !ReferenceEquals(f, this));
+
+    /// <summary>Despierto y sin nada especial que hacer: puede darle un rato loco o ganas de jugar.</summary>
+    void UpdateUrges(double dt, ScreenLayout screens)
+    {
+        bool idleAwake = (State == PetState.Resting && !IsAsleep) || State == PetState.Wandering;
+        if (!idleAwake) return;
+
+        if ((zoomiesTimer -= dt) <= 0)
+        {
+            zoomiesTimer = Between(ZoomiesMinSeconds, ZoomiesMaxSeconds);
+            StartZoomies(screens);
+            return;
+        }
+
+        // Si te está siguiendo a ti, no se pone a jugar con los demás.
+        if (FollowsCursor || !Others.Any()) return;
+        if ((playTimer -= dt) > 0) return;
+        playTimer = Between(PlayMinSeconds, PlayMaxSeconds);
+
+        var mate = Others.Where(f => f.CanPlay).MinBy(f => (f.Center - Center).Length);
+        if (mate is not null && rng.NextDouble() < 0.7)
+        {
+            StartPlay(mate);
+            return;
+        }
+        var sleeper = Others.Where(f => f.State == PetState.Resting && f.IsAsleep).MinBy(f => (f.Center - Center).Length);
+        if (sleeper is not null && rng.NextDouble() < 0.5) GoNapWith(sleeper, screens);
+    }
+
+    bool CanPlay => !Paused && !FollowsCursor && playmate is null
+                    && ((State == PetState.Resting && !IsAsleep) || State == PetState.Wandering);
+
+    void StartZoomies(ScreenLayout screens)
+    {
+        zoomLegs = rng.Next(3, 7);
+        zoomTarget = ZoomSpot(screens);
+        State = PetState.Zoomies;
+        Say(Speech.Zoomies);
+    }
+
+    /// <summary>Un sitio al azar de su monitor, lejos de donde está.</summary>
+    Vec ZoomSpot(ScreenLayout screens)
+    {
+        Area area = screens.WorkAreaAt(Center);
+        Vec spot = Position;
+        for (int i = 0; i < 8; i++)
+        {
+            spot = area.ClampSquare(new Vec(area.Left + rng.NextDouble() * area.Width,
+                                            area.Top + rng.NextDouble() * area.Height), Size);
+            if ((spot - Position).Length > 3 * Size) break;
+        }
+        return spot;
+    }
+
+    void StartPlay(PetBrain mate)
+    {
+        playmate = mate;
+        mate.playmate = this;
+        State = PetState.PlayChase;
+        mate.State = PetState.PlayFlee;
+        stateTimer = Between(5, 9);
+        mate.stateTimer = stateTimer + 1;
+        mate.fleeTarget = mate.Position;   // que elija hacia dónde huir
+        Say(Speech.Play);
+    }
+
+    void UpdatePlayChase(double dt, Vec cursor, ScreenLayout screens)
+    {
+        if (FollowsCursor)
+        {
+            LeavePlay();
+            EnterAlert();
+            return;
+        }
+        var mate = playmate;
+        if (mate is null || mate.playmate != this || mate.State != PetState.PlayFlee || (stateTimer -= dt) <= 0)
+        {
+            LeavePlay();
+            RestAWhile(cursor, 3, 8);
+            return;
+        }
+        MoveTowards(mate.Position, SpeedBodiesPerSecond * PlayChaseSpeedFactor, dt, screens, running: true);
+        if ((mate.Center - Center).Length < CatchBodies * Size)
+        {
+            // ¡Atrapado! Los dos se sientan un rato.
+            Say(Speech.Play);
+            mate.Say(Speech.Caught2);
+            LeavePlay();
+            RestAWhile(cursor, 3, 8);
+        }
+    }
+
+    void UpdatePlayFlee(double dt, Vec cursor, ScreenLayout screens)
+    {
+        if (FollowsCursor)
+        {
+            LeavePlay();
+            EnterAlert();
+            return;
+        }
+        var chaser = playmate;
+        if (chaser is null || chaser.playmate != this || chaser.State != PetState.PlayChase || (stateTimer -= dt) <= 0)
+        {
+            LeavePlay();
+            RestAWhile(cursor, 2, 6);
+            return;
+        }
+        if (MoveTowards(fleeTarget, SpeedBodiesPerSecond * PlayFleeSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
+            fleeTarget = FleeSpot(chaser, screens);
+    }
+
+    /// <summary>Hacia dónde huir: lejos del que la persigue; si está acorralada, a otro sitio al azar.</summary>
+    Vec FleeSpot(PetBrain chaser, ScreenLayout screens)
+    {
+        Area area = screens.WorkAreaAt(Center);
+        Vec away = Center - chaser.Center;
+        double length = away.Length;
+        Vec dir = length > 1e-6 ? away * (1 / length) : new Vec(1, 0);
+        Vec sideways = new Vec(-dir.Y, dir.X) * (rng.NextDouble() * 2 - 1);
+        Vec spot = area.ClampSquare(Position + (dir + sideways) * (3 * Size), Size);
+        if ((spot - Position).Length < Size) spot = ZoomSpot(screens);   // contra la pared: escapa por otro lado
+        return spot;
+    }
+
+    /// <summary>Deja de jugar; si el otro seguía jugando con ella, también se sienta.</summary>
+    void LeavePlay()
+    {
+        var mate = playmate;
+        playmate = null;
+        if (mate is null || mate.playmate != this) return;
+        mate.playmate = null;
+        if (mate.State is PetState.PlayChase or PetState.PlayFlee) mate.RestAWhile(mate.lastCursor, 2, 6);
+    }
+
+    /// <summary>Va a dormir junto a otro gato que ya duerme.</summary>
+    void GoNapWith(PetBrain sleeper, ScreenLayout screens)
+    {
+        double side = Center.X <= sleeper.Center.X ? -1 : 1;
+        Area area = screens.WorkAreaAt(sleeper.Center);
+        wanderTarget = area.ClampSquare(sleeper.Position + new Vec(side * Size, 0), Size);
+        State = PetState.Wandering;
+        napWithFriend = true;
+    }
+
+    void NapNextToFriend(Vec cursor)
+    {
+        napWithFriend = false;
+        RestAWhile(cursor, 45, 120);
+        player.Play(Animations.Sleep);   // bosteza y se duerme enseguida
+    }
+
+    /// <summary>Al llegar junto a otro gato despierto, a veces se saludan.</summary>
+    void TryGreetFriend()
+    {
+        if (greetCooldown > 0 || speech is not null) return;   // no pisa lo que ya iba a decir
+        var near = Others.FirstOrDefault(f => !f.IsAsleep && f.greetCooldown <= 0
+            && f.State is PetState.Resting or PetState.Wandering or PetState.Chasing
+            && (f.Center - Center).Length < GreetBodies * Size);
+        if (near is null) return;
+        greetCooldown = Between(60, 150);
+        near.greetCooldown = Between(60, 150);
+        if (rng.NextDouble() < 0.5)
+        {
+            Say(Speech.Friend);
+            if (near.speech is null) near.Say(Speech.Friend);
+        }
+    }
 
     // ---- Utilidades ----
 

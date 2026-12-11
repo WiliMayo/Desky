@@ -122,7 +122,7 @@ public partial class PetWindow : Window
 
     // ===================== Cada fotograma =====================
 
-    public void Step(double dt, Vec cursor, ScreenLayout screens, bool bedtime)
+    public void Step(double dt, Vec cursor, ScreenLayout screens, bool bedtime, bool away, IReadOnlyList<PetBrain> friends)
     {
         if (!IsVisible) return;
 
@@ -132,7 +132,7 @@ public partial class PetWindow : Window
             Brain.BeginDrag(pressed);
         }
 
-        Brain.Update(dt, cursor, screens, bedtime);
+        Brain.Update(dt, cursor, screens, bedtime, away, friends);
         Render();
 
         if (Brain.TakeSpeech() is string text && manager.Settings.ShowBubbles) bubble.Say(text);

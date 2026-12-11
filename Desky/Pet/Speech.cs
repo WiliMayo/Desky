@@ -16,6 +16,11 @@ public static class Speech
     public static readonly string[] GoodNight = ["Miaaauuu…", "Meeeoooow…", "miau… miau…"];
     public static readonly string[] GoodMorning = ["¡Miaaau!", "¡Meeeow!", "¡MIAU MIAU!"];
     public static readonly string[] Hello = ["¡Miau! ¡Miau!", "¡Meow~!", "¡Miiiaaau~!"];
+    public static readonly string[] Zoomies = ["¡¡MIAAAU!!", "¡MEOW MEOW MEOW!", "¡Miau-miau-miau!"];
+    public static readonly string[] Play = ["¡Miau!", "¡Meow~!", "¡Mia-miau!"];
+    public static readonly string[] Caught2 = ["¡Miaaau!", "¡MEOW!"];
+    public static readonly string[] Friend = ["Miau~", "Meow~", "¿Miau?"];
+    public static readonly string[] WelcomeBack = ["¡Miau! ¡Miau!", "¡Meeeow!", "¡Miiiau~!"];
     public static readonly string[] LeaveMeAlone = ["mmmiau…", "mmmeow…"];
 
     public static string Pick(string[] options, Random rng) => options[rng.Next(options.Length)];

@@ -17,6 +17,7 @@ public sealed class Animation(int loopFrom, params AnimFrame[] frames)
 public static class Animations
 {
     const double WalkFrame = 0.20;
+    const double RunFrame = 0.09;   // en los ratos locos y jugando, las patas van más rápido
     const double ScratchFrame = 0.20;
     const double IdleTick = 0.65;   // ritmo del sueño por horario
 
@@ -117,6 +118,10 @@ public static class Animations
         [Direction.DownRight] = TwoFrames("MovInfDer", WalkFrame),
     };
 
+    static readonly Dictionary<Direction, Animation> run =
+        walk.ToDictionary(kv => kv.Key, kv => new Animation(0,
+            F(kv.Value.Frames[0].Sprite, RunFrame), F(kv.Value.Frames[1].Sprite, RunFrame)));
+
     static readonly Dictionary<Wall, Animation> scratch = new()
     {
         [Wall.Up] = TwoFrames("RascaSup", ScratchFrame),
@@ -126,6 +131,7 @@ public static class Animations
     };
 
     public static Animation Walk(Direction d) => walk[d];
+    public static Animation Run(Direction d) => run[d];
     public static Animation Scratch(Wall w) => scratch[w];
 
     /// <summary>Todos los sprites que usan las animaciones (para precargarlos).</summary>

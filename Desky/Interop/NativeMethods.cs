@@ -122,4 +122,79 @@ internal static class NativeMethods
         SetWindowLong(hWnd, GWL_EXSTYLE, GetWindowLong(hWnd, GWL_EXSTYLE) | style);
 
     static Area ToArea(RECT r) => new(r.Left, r.Top, r.Right, r.Bottom);
+
+    // ===================== Pantalla completa y ausencia =====================
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+
+    const int GWL_STYLE = -16;
+    const int WS_CAPTION = 0x00C00000;
+    const uint MONITOR_DEFAULTTONEAREST = 2;
+    const int QUNS_BUSY = 2, QUNS_RUNNING_D3D_FULL_SCREEN = 3, QUNS_PRESENTATION_MODE = 4;
+
+    [DllImport("user32.dll")]
+    static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int maxCount);
+
+    [DllImport("user32.dll")]
+    static extern IntPtr MonitorFromWindow(IntPtr hWnd, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+
+    [DllImport("shell32.dll")]
+    static extern int SHQueryUserNotificationState(out int state);
+
+    // Ventanas del propio Windows que cubren la pantalla pero no son "pantalla completa":
+    // escritorio, barra de tareas, menú Inicio y búsqueda, paneles, Alt+Tab y Vista de tareas.
+    static readonly string[] ShellClasses =
+    [
+        "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
+        "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame",
+        "TaskSwitcherWnd", "ForegroundStaging",
+    ];
+
+    /// <summary>
+    /// ¿Hay un juego, vídeo o presentación a pantalla completa en primer plano? Lo dice Windows
+    /// (juegos D3D, modo presentación) o se deduce de la ventana activa: cubre todo su monitor
+    /// y no tiene barra de título (una ventana maximizada normal sí la tiene).
+    /// </summary>
+    public static bool IsFullscreenAppActive()
+    {
+        if (SHQueryUserNotificationState(out int state) == 0
+            && state is QUNS_BUSY or QUNS_RUNNING_D3D_FULL_SCREEN or QUNS_PRESENTATION_MODE)
+            return true;
+
+        IntPtr window = GetForegroundWindow();
+        if (window == IntPtr.Zero) return false;
+        GetWindowThreadProcessId(window, out uint pid);
+        if (pid == Environment.ProcessId) return false;
+
+        var className = new System.Text.StringBuilder(64);
+        GetClassName(window, className, className.Capacity);
+        if (ShellClasses.Contains(className.ToString())) return false;
+
+        if ((GetWindowLong(window, GWL_STYLE) & WS_CAPTION) == WS_CAPTION) return false;
+        if (!GetWindowRect(window, out var r)) return false;
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfo(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), ref info)) return false;
+        var m = info.rcMonitor;
+        return r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom;
+    }
+
+    /// <summary>Segundos desde la última vez que tocaste el ratón o el teclado.</summary>
+    public static double SecondsSinceLastInput()
+    {
+        var info = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
+        if (!GetLastInputInfo(ref info)) return 0;
+        uint now = (uint)Environment.TickCount;
+        return unchecked(now - info.dwTime) / 1000.0;   // los dos dan la vuelta a la vez cada ~49 días
+    }
 }

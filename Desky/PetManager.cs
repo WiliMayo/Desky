@@ -15,6 +15,8 @@ namespace Desky;
 public sealed class PetManager
 {
     const double ScreenRefreshSeconds = 2;   // cada cuánto se vuelven a leer los monitores
+    const double FullscreenCheckSeconds = 0.5;
+    const double AwayAfterSeconds = 5 * 60;  // sin tocar ratón ni teclado: los gatos se echan la siesta
 
     // Los nombres de cada opción, en el idioma elegido, están en Strings (SizeNames, SpeedNames…).
     public static readonly int[] Scales = [1, 2, 3, 4];
@@ -24,7 +26,9 @@ public sealed class PetManager
     readonly List<PetWindow> pets = [];
     readonly DispatcherTimer timer;
     readonly Stopwatch clock = new();
-    double screensAge;
+    double screensAge, fullscreenAge;
+    bool fullscreenActive, fullscreenSeen;
+    readonly List<PetBrain> brains = [];
     TrayIcon? tray;
     SettingsWindow? settingsWindow;
 
@@ -63,9 +67,43 @@ public sealed class PetManager
             Screens = NativeMethods.GetScreenLayout();   // monitores conectados o barra de tareas movida
         }
 
+        if ((fullscreenAge += dt) >= FullscreenCheckSeconds)
+        {
+            fullscreenAge = 0;
+            // Para esconderse tiene que verse dos veces seguidas (~1 s): así una ventana que
+            // aparece un instante no los hace parpadear. Para volver basta con una.
+            bool detected = Settings.HideInFullscreen && NativeMethods.IsFullscreenAppActive();
+            bool fullscreen = detected && (fullscreenSeen || fullscreenActive);
+            fullscreenSeen = detected;
+            if (fullscreen != fullscreenActive)
+            {
+                fullscreenActive = fullscreen;
+                SyncVisibility();
+            }
+        }
+        if (fullscreenActive) return;   // escondidos: se quedan quietos hasta que termine
+
         var cursor = NativeMethods.CursorPosition();
         bool bedtime = Settings.Sleep.IsBedtime(TimeOnly.FromDateTime(DateTime.Now));
-        foreach (var pet in pets) pet.Step(dt, cursor, Screens, bedtime);
+        bool away = NativeMethods.SecondsSinceLastInput() >= AwayAfterSeconds;
+        brains.Clear();
+        foreach (var pet in pets) if (pet.IsVisible) brains.Add(pet.Brain);
+        foreach (var pet in pets) pet.Step(dt, cursor, Screens, bedtime, away, brains);
+    }
+
+    /// <summary>
+    /// Muestra u oculta las ventanas según lo que pediste (Ocultar/Mostrar) y si hay algo a
+    /// pantalla completa.
+    /// </summary>
+    void SyncVisibility()
+    {
+        bool show = PetsVisible && !fullscreenActive;
+        foreach (var pet in pets)
+        {
+            if (show && !pet.IsVisible) pet.Show();
+            else if (!show && pet.IsVisible) pet.HidePet();
+        }
+        clock.Restart();
     }
 
     // ===================== Mascotas =====================
@@ -74,7 +112,7 @@ public sealed class PetManager
     {
         var pet = new PetWindow(this, petSettings, pets.Count, spawnAt);
         pets.Add(pet);
-        if (PetsVisible) pet.Show();
+        if (PetsVisible && !fullscreenActive) pet.Show();
         return pet;
     }
 
@@ -120,14 +158,13 @@ public sealed class PetManager
     {
         if (PetsVisible) return;
         PetsVisible = true;
-        foreach (var pet in pets) pet.Show();
-        clock.Restart();
+        SyncVisibility();
     }
 
     void HideAll()
     {
         PetsVisible = false;
-        foreach (var pet in pets) pet.HidePet();
+        SyncVisibility();
     }
 
     // ===================== Ajustes =====================

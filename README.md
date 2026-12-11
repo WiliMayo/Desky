@@ -30,6 +30,18 @@ mitad sigue durmiendo (a veces murmura algo); si sigues moviendo el cursor, vuel
 cada pocos segundos.
 - **Pasear por la pantalla**: va a su aire.
 
+De vez en cuando le da un **rato loco** y corre a toda velocidad de un lado a otro
+(si te estaba siguiendo, después vuelve contigo).
+
+Con **varios gatos**, cuando no te están siguiendo, a veces juegan a perseguirse, se saludan al
+encontrarse o uno se va a dormir junto a otro que ya duerme.
+
+Si llevas **5 minutos sin tocar el ratón ni el teclado**, se echan la siesta donde estén; al
+volver se despiertan y te saludan.
+
+Con un **juego, vídeo o presentación a pantalla completa** se esconden, y vuelven al cerrarlo
+(se puede desactivar en Ajustes).
+
 En el **horario de sueño** (Ajustes…) todos se van a una esquina y duermen en fila.
 Funciona con varios monitores, aunque tengan distinto escalado.
 

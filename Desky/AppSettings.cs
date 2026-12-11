@@ -35,6 +35,9 @@ public sealed class AppSettings
 
     public Behavior Behavior { get; set; } = Behavior.Natural;
     public bool ShowBubbles { get; set; } = true;
+
+    /// <summary>Esconder los gatos mientras haya un juego, vídeo o presentación a pantalla completa.</summary>
+    public bool HideInFullscreen { get; set; } = true;
     public SleepSchedule Sleep { get; set; } = new();
     public List<PetSettings> Pets { get; set; } = [];
 
