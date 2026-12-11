@@ -1,102 +1,110 @@
 # Desky
 
-Mascota de escritorio para Windows: un gato de pixel art que persigue el cursor, pasea por
-la pantalla, se echa la siesta y maúlla. Versión mejorada de EkoNeko.
+A desktop pet for Windows: a little pixel-art cat that lives on your screen. He chases your
+mouse cursor, wanders around, plays, grooms himself, naps, and says the occasional *meow*.
 
-## Descargar
+Desky is based on **Neko98**, the classic Windows desktop cat, and brings it up to date with
+multiple cats, skins, a more natural personality, and support for modern multi-monitor setups.
 
-En [Releases](../../releases) está el zip **Desky-*versión*-win-x64.zip**. Descomprímelo donde
-quieras (por ejemplo, en Documentos) y abre `Desky\Desky.exe`. No hace falta instalar nada:
-funciona en Windows 10 y 11 de 64 bits. La carpeta es portable: lleva dentro su configuración
-(`settings.json`) y la carpeta de pieles propias (`Pieles\`).
+## Download
 
-## Cómo se usa
+1. Go to [Releases](../../releases) and download **Desky-*version*-win-x64.zip**.
+2. Extract it anywhere you like (for example, in your Documents folder).
+3. Run `Desky\Desky.exe`.
 
-| Acción | Qué hace |
+There's nothing to install. It runs on Windows 10 and 11 (64-bit). The folder is portable: it
+keeps its settings and your custom skins inside, so you can move it or carry it on a USB drive.
+
+> Avoid extracting it inside *Program Files*: Windows doesn't let programs save files there, so
+> Desky wouldn't be able to remember your settings (it will warn you if that happens).
+
+## How to use it
+
+| Action | What happens |
 |---|---|
-| Clic izquierdo sobre el gato | Se queda quieto / vuelve a seguirte |
-| Mantener pulsado y mover | Arrastrarlo a otro sitio |
-| Clic derecho sobre el gato | Menú de ese gato (piel, quitarlo) y menú general |
-| Icono de la bandeja | El mismo menú general; doble clic para ocultar o mostrar |
+| **Left-click** a cat | He stays still / starts following you again |
+| **Click and drag** a cat | Pick him up and put him somewhere else |
+| **Right-click** a cat | Menu for that cat (skin, remove) plus the general menu |
+| **Tray icon** | The general menu; double-click to hide or show the cats |
 
-Desde el menú: añadir gatos (hasta 8), elegir comportamiento, tamaño y velocidad,
-"Siempre encima", bocadillos, iniciar con Windows y **Ajustes…** (idioma y horario de sueño).
+From the menu you can add more cats (up to 8), pick the behavior, size and speed, and open
+**Settings…** for everything else.
 
-**Idioma:** inglés (por defecto) o español, en **Settings… / Ajustes…** → *Language / Idioma*.
-Desky es macho: en español se habla de él en masculino.
+## How he behaves
 
-## Comportamientos
+Choose one of three behaviors:
 
-- **Natural** (por defecto): a ratos te sigue y a ratos se aburre y se va a pasear.
-  Si mueves el cursor deprisa cerca de él mientras pasea, le pica la curiosidad y vuelve.
-- **Seguir siempre el cursor**: como EkoNeko.
+- **Natural** (default): sometimes he follows you, sometimes he gets bored and goes for a walk.
+  If you move the mouse quickly near him while he's wandering, he gets curious and comes back.
+- **Always follow the cursor**: the classic Neko behavior.
+- **Wander around the screen**: he does his own thing.
 
-Cuando te alcanza se sienta y hace cosas al azar (lamerse, rascarse, bostezar) hasta dormirse.
-Si ya se durmió y alejas el cursor, la mitad de las veces se despierta para seguirte y la otra
-mitad sigue durmiendo (a veces murmura algo); si sigues moviendo el cursor, vuelve a pensárselo
-cada pocos segundos.
-- **Pasear por la pantalla**: va a su aire.
+And whatever the behavior:
 
-De vez en cuando le da un **rato loco** y corre a toda velocidad de un lado a otro
-(si te estaba siguiendo, después vuelve contigo).
+- **When he catches the cursor** he sits down and does something different every time: licks
+  himself, scratches, yawns, looks around… until he falls asleep. If you move the cursor away
+  while he's sleeping, sometimes he wakes up to follow you and sometimes he just keeps sleeping.
+- **Zoomies**: every now and then he gets a burst of energy and sprints around the screen.
+- **Several cats** play chase with each other, say hello when they meet, and sometimes curl up
+  to sleep next to a cat who's already napping.
+- **When you're away** (5 minutes without touching the mouse or keyboard) the cats take a nap
+  where they are, and greet you when you come back.
+- **Full-screen games, videos and presentations**: the cats hide and come back when you're done.
+- **Sleep schedule**: at bedtime all cats walk to a corner of the screen and sleep in a row.
+- **Speech bubbles**: every kind of meow, from a tiny *mew* to a loud *MEOW!*
+- Works with **multiple monitors**, even if each one uses a different Windows scaling.
 
-Con **varios gatos**, cuando no te están siguiendo, a veces juegan a perseguirse, se saludan al
-encontrarse o uno se va a dormir junto a otro que ya duerme.
+## Settings
 
-Si llevas **5 minutos sin tocar el ratón ni el teclado**, se echan la siesta donde estén; al
-volver se despiertan y te saludan.
+Open them from the menu → **Settings…**
 
-Con un **juego, vídeo o presentación a pantalla completa** se esconden, y vuelven al cerrarlo
-(se puede desactivar en Ajustes).
+| Setting | What it does |
+|---|---|
+| **Behavior** | Natural, always follow the cursor, or wander |
+| **Speed** | How fast the cats move (slider from 1 to 5; the menu offers Slow, Normal and Fast) |
+| **Size** | Small, Normal, Large or Huge (crisp pixel art at every size) |
+| **Language** | English or Spanish |
+| **Always on top** | Keep the cats above other windows |
+| **Speech bubbles** | Show or hide the meows |
+| **Hide while a game or video is full screen** | On by default |
+| **Start with Windows** | Open Desky automatically when you sign in |
+| **Sleep schedule** | From / until what time, and which corner of the screen they sleep in |
 
-En el **horario de sueño** (Ajustes…) todos se van a una esquina y duermen en fila.
-Funciona con varios monitores, aunque tengan distinto escalado.
+Behavior, size, speed, "always on top", speech bubbles and "start with Windows" are also
+available straight from the right-click menu.
 
-## Pieles
+## Skins
 
-Hay seis de serie (Naranja, Gris, Negro, Blanco, Crema, Azul). Para crear una propia:
-menú → Piel → *Abrir carpeta de pieles propias…*, crea una carpeta con el nombre de la piel y
-pon dentro PNG de 32×32 con los mismos nombres que los de `Desky/Resources`
-(`Eko_stand.png`, `MovDer1.png`…). Los que falten se toman del gato naranja.
+Each cat can have his own skin: right-click him → **Skin**. There are six built-in colors
+(Orange, Gray, Black, White, Cream and Blue).
 
-## Archivos
+You can also make your own:
 
-Todo se guarda en la misma carpeta que `Desky.exe`:
+1. Right-click a cat → **Skin** → **Open custom skins folder…** (the `Pieles` folder next to
+   `Desky.exe`).
+2. Create a folder there with the name of your skin.
+3. Put 32×32 PNG images inside, using the same file names as the built-in sprites
+   (in [`Desky/Resources`](Desky/Resources), for example `Eko_stand.png` or `MovDer1.png`).
+   Any sprite you leave out is taken from the orange cat.
 
-- Ajustes: `settings.json`
-- Pieles propias: `Pieles\`
-- Errores inesperados: `error.log`
+Your skin will show up in the **Skin** menu the next time you open it.
 
-Si esa carpeta no deja escribir (por ejemplo, dentro de *Archivos de programa*), Desky
-funciona igual pero avisa de que no puede guardar: muévelo a una carpeta tuya, como Documentos.
+## Where Desky keeps its files
 
-Si en su carpeta aún no hay `settings.json` ni `Pieles\`, copia los que hubiera en
-`%AppData%\Desky\` (donde los guardaban las versiones anteriores), sin borrarlos de allí.
+Everything lives in the same folder as `Desky.exe`:
 
-## Desarrollo
+- `settings.json`: your settings, your cats and where they were on the screen
+- `Pieles\`: your custom skins
+- `error.log`: only created if something unexpected goes wrong
 
-```powershell
-dotnet run --project Desky\Desky.csproj              # abrir Desky
-dotnet run --project Desky\Desky.csproj -- --ajustes # abrir Desky con la ventana de ajustes
-dotnet run --project Desky.Simulacion                # comprobar el comportamiento sin ventanas
-```
+"Start with Windows" is the only thing stored outside that folder (in your user's startup list
+in the Windows registry). If you move the Desky folder, turn it off and on again.
 
-Para crear el zip de un release (queda en `dist\`):
+## Credits
 
-```powershell
-.\publicar.ps1
-```
+Based on **Neko98**, the classic desktop cat for Windows, and the long line of *Neko* programs
+before it.
 
-- `Desky/Pet/`: el comportamiento (`PetBrain`), animaciones, monitores y frases. No usa WPF,
-  por eso `Desky.Simulacion` lo puede probar.
-- `Desky/PetManager.cs`: reloj común, varios gatos, menús y ajustes.
-- `Desky/Strings.cs`: todos los textos de la interfaz, en inglés y en español.
-- `Desky/PetWindow.xaml`, `BubbleWindow.xaml`, `SettingsWindow.xaml`: las ventanas.
-- `Desky/Interop/NativeMethods.cs`: llamadas a Windows (todo en píxeles físicos).
-
-"Iniciar con Windows" registra la ruta del `.exe` que esté abierto. Si lo activas desde
-`bin\Debug`, al recompilar sigue funcionando; si mueves el programa, vuelve a activarlo.
-
-## Licencia
+## License
 
 [MIT](LICENSE).
