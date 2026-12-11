@@ -33,6 +33,7 @@ public partial class App : Application
             return;
         }
 
+        AppPaths.MigrateFromLegacy();
         manager = new PetManager();
         manager.Start();
         if (e.Args.Contains("--ajustes", StringComparer.OrdinalIgnoreCase)) manager.OpenSettings();
@@ -44,21 +45,20 @@ public partial class App : Application
 
     /// <summary>
     /// Un error inesperado no debe cerrar a las mascotas sin avisar: se anota en
-    /// %AppData%\Desky\error.log, se avisa una vez y la app sigue funcionando.
+    /// error.log (junto a Desky.exe), se avisa una vez y la app sigue funcionando.
     /// </summary>
     void OnUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
         try
         {
-            string log = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(AppSettings.FilePath)!, "error.log");
-            System.IO.File.AppendAllText(log, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}\n\n");
+            System.IO.File.AppendAllText(AppPaths.ErrorLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}\n\n");
         }
         catch (Exception) { /* sin registro, pero seguimos */ }
 
         if (errorShown) return;
         errorShown = true;
-        MessageBox.Show(string.Format(Strings.Current.UnexpectedError, e.Exception.Message), "Desky",
+        MessageBox.Show(string.Format(Strings.Current.UnexpectedError, e.Exception.Message, AppPaths.ErrorLog), "Desky",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
@@ -67,7 +67,7 @@ public partial class App : Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         // Al apagar o cerrar sesión puede que las ventanas no lleguen a cerrarse con normalidad.
-        manager?.SaveSettings();
+        manager?.SaveSettings(quiet: true);
         base.OnSessionEnding(e);
     }
 

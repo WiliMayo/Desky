@@ -52,6 +52,7 @@ public sealed class PetManager
     {
         foreach (var petSettings in Settings.Pets) CreatePet(petSettings, spawnAt: null);
         tray = new TrayIcon(this);
+        SaveSettings();   // así, si la carpeta de Desky no deja guardar, se avisa al empezar
         clock.Start();
         timer.Start();
     }
@@ -177,10 +178,20 @@ public sealed class PetManager
         SaveSettings();
     }
 
-    public void SaveSettings()
+    bool saveWarningShown;
+
+    /// <param name="quiet">Al salir o al apagar Windows no se muestra ningún aviso.</param>
+    public void SaveSettings(bool quiet = false)
     {
         foreach (var pet in pets) pet.StoreState();
-        Settings.Save();
+        string? error = Settings.Save();
+        if (error is null || quiet || saveWarningShown) return;
+
+        // Se avisa una sola vez, después de lo que se esté haciendo (p. ej. un clic en el menú).
+        saveWarningShown = true;
+        Application.Current.Dispatcher.BeginInvoke(() =>
+            MessageBox.Show(string.Format(Strings.Current.SaveFailed, AppPaths.DataFolder, error), "Desky",
+                MessageBoxButton.OK, MessageBoxImage.Warning));
     }
 
     public void OpenSettings()
@@ -214,7 +225,7 @@ public sealed class PetManager
         if (exiting) return;   // p. ej. Windows pidiendo cerrar varias mascotas a la vez
         exiting = true;
         timer.Stop();
-        SaveSettings();
+        SaveSettings(quiet: true);
         tray?.Dispose();
         settingsWindow?.Close();
         foreach (var pet in pets.ToList()) pet.CloseForGood();

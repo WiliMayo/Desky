@@ -54,9 +54,17 @@ pon dentro PNG de 32×32 con los mismos nombres que los de `Desky/Resources`
 
 ## Archivos
 
-- Ajustes: `%AppData%\Desky\settings.json`
-- Pieles propias: `%AppData%\Desky\Pieles\`
-- Errores inesperados: `%AppData%\Desky\error.log`
+Todo se guarda en la misma carpeta que `Desky.exe`:
+
+- Ajustes: `settings.json`
+- Pieles propias: `Pieles\`
+- Errores inesperados: `error.log`
+
+Si esa carpeta no deja escribir (por ejemplo, dentro de *Archivos de programa*), Desky
+funciona igual pero avisa de que no puede guardar: muévelo a una carpeta tuya, como Documentos.
+
+Si en su carpeta aún no hay `settings.json` ni `Pieles\`, copia los que hubiera en
+`%AppData%\Desky\` (donde los guardaban las versiones anteriores), sin borrarlos de allí.
 
 ## Desarrollo
 

@@ -31,7 +31,7 @@ public sealed class SpriteSet(Func<string, BitmapSource> load)
 
 /// <summary>
 /// Pieles disponibles: las de serie (el gato original recoloreado) y las que pongas en
-/// %AppData%\Desky\Pieles\&lt;Nombre&gt;\, con PNG de los mismos nombres que Resources.
+/// la carpeta Pieles\&lt;Nombre&gt;\ junto a Desky.exe, con PNG de los mismos nombres que Resources.
 /// </summary>
 public sealed class SkinLibrary
 {
@@ -50,8 +50,7 @@ public sealed class SkinLibrary
         ("Azul", 0x8CBAF2, 0x5F92D9),
     ];
 
-    public static string CustomFolder { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Desky", "Pieles");
+    public static string CustomFolder => AppPaths.SkinsFolder;
 
     readonly Dictionary<string, SpriteSet> sets = new(StringComparer.OrdinalIgnoreCase);
     readonly SpriteSet original = new(LoadOriginal);

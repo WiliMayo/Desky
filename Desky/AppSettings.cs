@@ -17,7 +17,8 @@ public sealed class PetSettings
 }
 
 /// <summary>
-/// Opciones que se recuerdan entre usos. Se guardan en %AppData%\Desky\settings.json.
+/// Opciones que se recuerdan entre usos. Se guardan en settings.json, junto a Desky.exe
+/// (ver <see cref="AppPaths"/>).
 /// </summary>
 public sealed class AppSettings
 {
@@ -46,8 +47,7 @@ public sealed class AppSettings
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int? Y { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public bool? Paused { get; set; }
 
-    public static string FilePath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Desky", "settings.json");
+    public static string FilePath => AppPaths.SettingsFile;
 
     static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -91,8 +91,11 @@ public sealed class AppSettings
         Paused = null;
     }
 
-    /// <summary>Guarda los ajustes. Un fallo al escribir no debe cerrar la app, así que se ignora.</summary>
-    public void Save()
+    /// <summary>
+    /// Guarda los ajustes. Un fallo al escribir no debe cerrar la app: devuelve el motivo
+    /// (o null si se guardó bien) para que quien llama decida si avisa.
+    /// </summary>
+    public string? Save()
     {
         try
         {
@@ -101,9 +104,11 @@ public sealed class AppSettings
             string temp = FilePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
             File.Move(temp, FilePath, overwrite: true);
+            return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            return ex.Message;
         }
     }
 }
