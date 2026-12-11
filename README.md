@@ -3,6 +3,13 @@
 Mascota de escritorio para Windows: un gato de pixel art que persigue el cursor, pasea por
 la pantalla, se echa la siesta y maúlla. Versión mejorada de EkoNeko.
 
+## Descargar
+
+En [Releases](../../releases) está el zip **Desky-*versión*-win-x64.zip**. Descomprímelo donde
+quieras (por ejemplo, en Documentos) y abre `Desky\Desky.exe`. No hace falta instalar nada:
+funciona en Windows 10 y 11 de 64 bits. La carpeta es portable: lleva dentro su configuración
+(`settings.json`) y la carpeta de pieles propias (`Pieles\`).
+
 ## Cómo se usa
 
 | Acción | Qué hace |
@@ -72,6 +79,12 @@ Si en su carpeta aún no hay `settings.json` ni `Pieles\`, copia los que hubiera
 dotnet run --project Desky\Desky.csproj              # abrir Desky
 dotnet run --project Desky\Desky.csproj -- --ajustes # abrir Desky con la ventana de ajustes
 dotnet run --project Desky.Simulacion                # comprobar el comportamiento sin ventanas
+```
+
+Para crear el zip de un release (queda en `dist\`):
+
+```powershell
+.\publicar.ps1
 ```
 
 - `Desky/Pet/`: el comportamiento (`PetBrain`), animaciones, monitores y frases. No usa WPF,
