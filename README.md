@@ -96,3 +96,7 @@ Para crear el zip de un release (queda en `dist\`):
 
 "Iniciar con Windows" registra la ruta del `.exe` que esté abierto. Si lo activas desde
 `bin\Debug`, al recompilar sigue funcionando; si mueves el programa, vuelve a activarlo.
+
+## Licencia
+
+[MIT](LICENSE).
