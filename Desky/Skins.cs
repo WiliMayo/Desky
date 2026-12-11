@@ -48,6 +48,13 @@ public sealed class SkinLibrary
         ("Blanco", 0xF7F4EE, 0xD9D2C4),
         ("Crema", 0xF5D9A0, 0xDCB46E),
         ("Azul", 0x8CBAF2, 0x5F92D9),
+        // Colores de gatos reales
+        ("Gris azulado", 0x8E99A6, 0x6D7886),
+        ("Chocolate", 0x8A5A3B, 0x663F27),
+        ("Canela", 0xC08552, 0x9A6235),
+        ("Lila", 0xC9BAB5, 0xA6948E),
+        ("Atigrado marrón", 0xB39470, 0x6E5538),
+        ("Plateado", 0xD5D8DC, 0x80858D),
     ];
 
     public static string CustomFolder => AppPaths.SkinsFolder;
