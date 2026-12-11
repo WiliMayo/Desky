@@ -97,8 +97,10 @@ Everything lives in the same folder as `Desky.exe`:
 - `Pieles\`: your custom skins
 - `error.log`: only created if something unexpected goes wrong
 
-"Start with Windows" is the only thing stored outside that folder (in your user's startup list
-in the Windows registry). If you move the Desky folder, turn it off and on again.
+"Start with Windows" is the only thing outside that folder: it adds a `Desky` shortcut to your
+Startup folder (type `shell:startup` in the Run dialog, <kbd>Win</kbd>+<kbd>R</kbd>, to see it).
+You can also delete that shortcut by hand. If you move the Desky folder, turn the option off and
+on again so the shortcut points to the new place.
 
 ## Credits
 

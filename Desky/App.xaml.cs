@@ -34,6 +34,7 @@ public partial class App : Application
         }
 
         AppPaths.MigrateFromLegacy();
+        StartupRegistration.MigrateFromRegistry();
         manager = new PetManager();
         manager.Start();
         if (e.Args.Contains("--ajustes", StringComparer.OrdinalIgnoreCase)) manager.OpenSettings();
