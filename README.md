@@ -27,7 +27,7 @@ keeps its settings and your custom skins inside, so you can move it or carry it 
 | **Right-click** a cat | Menu for that cat (skin, remove) plus the general menu |
 | **Tray icon** | The general menu; double-click to hide or show the cats |
 
-From the menu you can add more cats (up to 8), pick the behavior, size and speed, and open
+From the menu you can add more cats (up to 12), pick the behavior, size and speed, and open
 **Settings…** for everything else.
 
 ## How he behaves

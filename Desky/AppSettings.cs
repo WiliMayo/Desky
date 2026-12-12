@@ -22,7 +22,7 @@ public sealed class PetSettings
 /// </summary>
 public sealed class AppSettings
 {
-    public const int MinScale = 1, MaxScale = 4, MaxPets = 8;
+    public const int MinScale = 1, MaxScale = 4, MaxPets = 12;
     public const double MinSpeed = 1, MaxSpeed = 5;
 
     public Language Language { get; set; } = Language.English;

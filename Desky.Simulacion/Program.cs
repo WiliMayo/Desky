@@ -262,6 +262,15 @@ Check(ClosestPair(eight) >= 0.85 && eight.All(p => p.State == PetState.Resting |
       && eight.All(p => Apart(p.Position + new Vec(32, 32), ce) < 3 * 64),
     $"ocho gatos: al parar el cursor, cada uno en su sitio cerca de él sin pisarse ({ClosestPair(eight):F2} cuerpos)");
 
+// Doce gatos (el máximo) salen del mismo sitio: todos encuentran sitio cerca del cursor sin pisarse.
+var twelve = Enumerable.Range(0, 12).Select(i => new PetBrain(160 + i) { Size = 64, Behavior = Behavior.Follow, Slot = i }).ToList();
+foreach (var p in twelve) p.Reset(new Vec(700, 400), new Vec(700, 400), scr);
+var c12 = new Vec(1000, 550);
+for (int i = 0; i < 60 * 20; i++) foreach (var p in twelve) p.Update(dt, c12, scr, friends: twelve);
+Check(ClosestPair(twelve) >= 0.85 && twelve.All(p => !new Area(p.Position.X, p.Position.Y, p.Position.X + 64, p.Position.Y + 64).Contains(c12))
+      && twelve.All(p => Apart(p.Position + new Vec(32, 32), c12) < 4 * 64),
+    $"doce gatos: todos se sientan cerca del cursor sin pisarse ni taparlo ({ClosestPair(twelve):F2} cuerpos; el más lejano a {twelve.Max(p => Apart(p.Position + new Vec(32, 32), c12)) / 64:F1} cuerpos)");
+
 // Con el cursor sobre la barra de tareas, se juntan abajo; uno araña y los demás se sientan cerca sin pisarse.
 var cbar = new Vec(1000, 1065);
 int scratching = 0;
