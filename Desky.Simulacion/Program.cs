@@ -1,4 +1,4 @@
-// Simulación de PetBrain: mueve el cursor, el tiempo y los monitores "a mano" y comprueba
+﻿// Simulación de PetBrain: mueve el cursor, el tiempo y los monitores "a mano" y comprueba
 // lo que hace la mascota. No abre ventanas, así que es rápida y siempre da el mismo resultado.
 
 using Desky.Pet;
@@ -23,7 +23,18 @@ double Run(Vec cursor, double seconds, Func<bool>? until = null)
     }
     return t;
 }
-Vec Target(Vec c) => new(c.X + 8, c.Y + 8);
+// Junto al cursor: sin taparlo y a menos de 1,5 cuerpos (en cuadrado) de su centro.
+static double Apart(Vec a, Vec b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+bool Beside(PetBrain p, Vec c) =>
+    !new Area(p.Position.X, p.Position.Y, p.Position.X + p.Size, p.Position.Y + p.Size).Contains(c)
+    && Apart(p.Position + new Vec(p.Size / 2, p.Size / 2), c) <= 1.5 * p.Size;
+// La menor distancia (en cuadrado, en cuerpos) entre dos gatos cualesquiera.
+double ClosestPair(IReadOnlyList<PetBrain> g)
+{
+    double m = double.PositiveInfinity;
+    for (int i = 0; i < g.Count; i++) for (int j = i + 1; j < g.Count; j++) m = Math.Min(m, Apart(g[i].Position, g[j].Position) / g[i].Size);
+    return m;
+}
 
 Console.WriteLine("== Seguir (como EkoNeko)");
 b = new PetBrain(1) { Size = 64, Behavior = Behavior.Follow };
@@ -37,7 +48,7 @@ Check(b.State == PetState.Alert, "se despierta con alerta");
 Run(c1, 0.5);
 Check(b.Sprite.StartsWith("MovSupDer"), $"diagonal arriba-derecha → MovSupDer ({b.Sprite})");
 Run(c1, 10, () => b.State != PetState.Chasing);
-Check(b.State == PetState.Resting && (b.Position - Target(c1)).Length < 1, "llega junto al cursor y descansa");
+Check(b.State == PetState.Resting && Beside(b, c1), $"llega junto al cursor y descansa ({b.Position})");
 var dirs = new (Vec v, string s)[] { (new(1,0),"MovDer"), (new(0,-1),"MovSup"), (new(0,1),"MovInf"), (new(-1,0),"MovIsq"), (new(1,1),"MovInfDer"), (new(-1,1),"MovInfIsq"), (new(-1,-1),"MovSupIsq"), (new(1,-1),"MovSupDer") };
 Check(dirs.All(d => Animations.Walk(PetBrain.DirectionOf(d.v)).Frames[0].Sprite == d.s + "1"), "las 8 direcciones usan el sprite correcto");
 Run(c1 + new Vec(10, 10), 1);
@@ -90,7 +101,7 @@ Check(b.State == PetState.Resting, "en pausa no persigue");
 b.Poke(new Vec(100, 100));
 Check(b.State == PetState.Alert, "otro clic → alerta");
 Run(new Vec(100, 100), 15, () => b.State == PetState.Resting);
-Check((b.Position - Target(new Vec(100, 100))).Length < 1, "y llega al cursor");
+Check(Beside(b, new Vec(100, 100)), "y llega al cursor");
 b.Reset(new Vec(5000, -300), c4, scr);
 Check(b.Position == new Vec(1920 - 64, 0), "Reset fuera de pantalla queda dentro");
 b.Size = 128; b.Update(dt, c4, scr);
@@ -105,7 +116,7 @@ b = new PetBrain(2) { Size = 64, Behavior = Behavior.Follow };
 b.Reset(new Vec(900, 500), new Vec(900, 500), scr);
 var cm = new Vec(3000, 700);
 Run(cm, 0.6); Run(cm, 20, () => b.State != PetState.Chasing);
-Check(b.State == PetState.Resting && (b.Position - Target(cm)).Length < 1, $"cruza al segundo monitor ({b.Position})");
+Check(b.State == PetState.Resting && Beside(b, cm), $"cruza al segundo monitor ({b.Position})");
 Check(insideAlways, "nunca sale de las áreas de trabajo");
 var cmBar = new Vec(1000, 1070);   // barra de tareas del monitor 1
 Run(cmBar, 0.6); Run(cmBar, 20, () => b.State != PetState.Chasing);
@@ -119,7 +130,7 @@ b = new PetBrain(3) { Size = 64, Behavior = Behavior.Follow };
 b.Reset(new Vec(1800, 10), new Vec(1800, 10), scr);
 var cg = new Vec(2100, 320);
 Run(cg, 0.6); Run(cg, 20, () => b.State != PetState.Chasing);
-Check(b.State == PetState.Resting && (b.Position - Target(cg)).Length < 1, $"monitores desalineados: rodea el hueco y llega ({b.State}, {b.Position})");
+Check(b.State == PetState.Resting && Beside(b, cg), $"monitores desalineados: rodea el hueco y llega ({b.State}, {b.Position})");
 Check(insideAlways, "y nunca pisa el hueco");
 
 Console.WriteLine("== Merodear");
@@ -200,11 +211,57 @@ Console.WriteLine("== Varias mascotas y bocadillos");
 var pets = Enumerable.Range(0, 4).Select(i => new PetBrain(10 + i) { Size = 64, Behavior = Behavior.Follow, Slot = i }).ToList();
 foreach (var p in pets) p.Reset(new Vec(900, 500), new Vec(900, 500), scr);
 var cp = new Vec(1000, 600);
-for (int i = 0; i < 60 * 15; i++) foreach (var p in pets) p.Update(dt, cp, scr);
+for (int i = 0; i < 60 * 15; i++) foreach (var p in pets) p.Update(dt, cp, scr, friends: pets);
 var rects = pets.Select(p => new Area(p.Position.X, p.Position.Y, p.Position.X + 64, p.Position.Y + 64)).ToList();
 Check(rects.All(r => !r.Contains(cp)), "ninguna tapa el cursor");
-bool overlap = false; for (int i = 0; i < 4; i++) for (int j = i + 1; j < 4; j++) if (Math.Abs(rects[i].Left - rects[j].Left) < 64 && Math.Abs(rects[i].Top - rects[j].Top) < 64) overlap = true;
-Check(!overlap, $"se sientan alrededor del cursor sin amontonarse: {string.Join(" ", pets.Select(p => p.Position))}");
+Check(ClosestPair(pets) >= 0.8 && pets.All(p => Apart(p.Position + new Vec(32, 32), cp) < 3 * 64),
+    $"salen del mismo sitio y se sientan cerca del cursor sin montarse ({ClosestPair(pets):F2} cuerpos): {string.Join(" ", pets.Select(p => p.Position))}");
+
+// Cada vez elige un sitio distinto alrededor del cursor, no siempre el mismo lado.
+var lone = new PetBrain(15) { Size = 64, Behavior = Behavior.Follow };
+var cl = new Vec(900, 500);
+lone.Reset(cl, cl, scr);
+var sides = new HashSet<(int, int)>(); bool allBeside = true;
+for (int k = 0; k < 16; k++)
+{
+    cl = new Vec(k % 2 == 0 ? 600 : 1300, k % 4 < 2 ? 300 : 700);
+    for (int i = 0; i < 60 * 12 && !(lone.State == PetState.Resting && Beside(lone, cl)); i++) lone.Update(dt, cl, scr);
+    if (!Beside(lone, cl)) allBeside = false;
+    var rel = lone.Position + new Vec(32, 32) - cl;
+    sides.Add((Math.Sign(Math.Round(rel.X / 20)), Math.Sign(Math.Round(rel.Y / 20))));
+}
+Check(allBeside && sides.Count >= 5, $"se sienta en sitios distintos junto al cursor ({sides.Count} posiciones distintas de 8 en 16 persecuciones)");
+
+// Ocho gatos siguiendo un cursor que no para: al pararse, cada uno en su sitio, sin pisarse.
+var eight = Enumerable.Range(0, 8).Select(i => new PetBrain(80 + i) { Size = 64, Behavior = Behavior.Follow, Slot = i }).ToList();
+for (int i = 0; i < 8; i++) eight[i].Reset(new Vec(200 + 200 * i, 200 + 80 * (i % 3)), new Vec(0, 0), scr);
+var path = new Random(3);
+var ce = new Vec(960, 520);
+for (int i = 0; i < 60 * 60; i++)
+{
+    if (i % (60 * 6) == 0) ce = new Vec(200 + path.NextDouble() * 1500, 150 + path.NextDouble() * 750);
+    if (i % (60 * 6) < 60 * 2) ce += new Vec(Math.Cos(i / 40.0) * 4, Math.Sin(i / 55.0) * 3);   // a ratos el cursor se mueve
+    ce = new Vec(Math.Clamp(ce.X, 0, 1919), Math.Clamp(ce.Y, 0, 1039));
+    foreach (var p in eight) p.Update(dt, ce, scr, friends: eight);
+}
+for (int i = 0; i < 60 * 15; i++) foreach (var p in eight) p.Update(dt, ce, scr, friends: eight);
+Check(ClosestPair(eight) >= 0.85 && eight.All(p => p.State == PetState.Resting || p.IsAsleep)
+      && eight.All(p => Apart(p.Position + new Vec(32, 32), ce) < 3 * 64),
+    $"ocho gatos: al parar el cursor, cada uno en su sitio cerca de él sin pisarse ({ClosestPair(eight):F2} cuerpos)");
+
+// Con el cursor sobre la barra de tareas, se juntan abajo; uno araña y los demás se sientan cerca sin pisarse.
+var cbar = new Vec(1000, 1065);
+int scratching = 0;
+var bar8 = Enumerable.Range(0, 8).Select(i => new PetBrain(120 + i) { Size = 64, Behavior = Behavior.Follow, Slot = i }).ToList();
+for (int i = 0; i < 8; i++) bar8[i].Reset(new Vec(500 + 110 * i, 500 + 60 * (i % 3)), new Vec(0, 0), scr);
+for (int i = 0; i < 60 * 12; i++)
+{
+    foreach (var p in bar8) p.Update(dt, cbar, scr, friends: bar8);
+    scratching = Math.Max(scratching, bar8.Count(p => p.State == PetState.WallScratch));
+}
+Check(scratching >= 1 && bar8.All(p => p.State != PetState.Chasing) && bar8.All(p => Apart(p.Position + new Vec(32, 32), cbar) < 2 * 64),
+    $"cursor en la barra de tareas: se acercan todo lo posible y arañan el borde ({scratching} a la vez)");
+
 b = new PetBrain(20) { Size = 64, Behavior = Behavior.Natural }; b.Reset(new Vec(500, 500), new Vec(500, 500), scr);
 speeches.Clear(); Run(new Vec(500, 500), 600);
 Check(speeches.Count >= 5, $"habla de vez en cuando ({speeches.Count} bocadillos en 10 min: {string.Join(" | ", speeches.Take(6))}…)");
@@ -261,7 +318,7 @@ for (int i = 0; i < 60 * 60 * 60 && !zfBack; i++)
     if (i % (60 * 40) == 0) cz = new Vec(cz.X == 900 ? 1100 : 900, 500);
     zf.Update(dt, cz, scr);
     if (zf.State == PetState.Zoomies) zfZoomed = true;
-    else if (zfZoomed && zf.State == PetState.Resting && (zf.Position - Target(cz)).Length < 1) zfBack = true;
+    else if (zfZoomed && zf.State == PetState.Resting && Beside(zf, cz)) zfBack = true;
 }
 Check(zfZoomed && zfBack, $"siguiéndote, tras el rato loco vuelve junto al cursor (rato loco: {zfZoomed})");
 

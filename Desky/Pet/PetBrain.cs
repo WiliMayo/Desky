@@ -44,8 +44,8 @@ public sealed class PetBrain
     public Corner BedCorner { get; set; } = Corner.BottomRight;
 
     /// <summary>
-    /// Número de la mascota (0, 1, 2…). Con varias mascotas, cada una se sienta en un lado
-    /// distinto del cursor y en un hueco distinto de la esquina de dormir.
+    /// Número de la mascota (0, 1, 2…): su hueco en la fila de la esquina de dormir y, si dos
+    /// gatos que te siguen quieren el mismo sitio junto al cursor, quién lo cede (el de número mayor).
     /// </summary>
     public int Slot { get; set; }
 
@@ -88,13 +88,19 @@ public sealed class PetBrain
     const double CatchBodies = 0.7;           // distancia a la que "atrapa" al otro gato
     const double GreetBodies = 1.6;           // dos gatos a esta distancia pueden saludarse
 
-    static readonly Vec[] SlotSides = [new(1, 1), new(-1, 1), new(1, -1), new(-1, -1)];
+    // Sitio junto al cursor: cada gato elige uno al azar que no pise el de otro gato. Distancias
+    // "en cuadrado" entre las esquinas de dos gatos (la mayor de la horizontal y la vertical): 1 = se tocan.
+    const double SpotApartBodies = 1.0;
+    const double CursorSpotSpreadBodies = 0.6;   // cuánto más lejos del cursor puede sentarse (si hay sitio)
+    const double CursorAtWallBodies = 0.35;      // el cursor está tan pegado al borde (o fuera) que araña la pared
 
     readonly Random rng;
     readonly AnimationPlayer player = new();
     string? speech;
 
     Vec restCursor, lastCursor, wanderTarget, grabOffset, scratchGoal;
+    Vec cursorOffset, claimedSpot;            // dónde se sienta respecto al cursor y el sitio que ocupa o va a ocupar
+    double spotCheckTimer;
     bool hasLastCursor;
     double stateTimer, restTimer, calmTimer, moodTimer, chatterTimer, chaseTime;
 
@@ -271,11 +277,7 @@ public sealed class PetBrain
                 break;
 
             case PetState.Alert:
-                if ((stateTimer -= dt) <= 0)
-                {
-                    State = PetState.Chasing;
-                    chaseTime = 0;
-                }
+                if ((stateTimer -= dt) <= 0) StartChase(cursor, screens);
                 break;
 
             case PetState.Chasing:
@@ -289,7 +291,7 @@ public sealed class PetBrain
                     RestAWhile(cursor, 1, 4);
                     break;
                 }
-                Vec goal = GoalFor(cursor, screens, out _, out _);
+                Vec goal = GoalFor(cursor, screens, out _);
                 if ((goal - scratchGoal).Length > WakeBodies * Size) State = PetState.Chasing;
                 else if ((stateTimer -= dt) <= 0) EnterRest(cursor);
                 break;
@@ -342,7 +344,7 @@ public sealed class PetBrain
                 if (MoveTowards(zoomTarget, SpeedBodiesPerSecond * ZoomiesSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
                 {
                     if (--zoomLegs > 0) zoomTarget = ZoomSpot(screens);
-                    else if (FollowsCursor) { State = PetState.Chasing; chaseTime = 0; }   // vuelve contigo
+                    else if (FollowsCursor) StartChase(cursor, screens);   // vuelve contigo
                     else RestAWhile(cursor, 3, 10);
                 }
                 break;
@@ -356,6 +358,7 @@ public sealed class PetBrain
                 break;
         }
 
+        if (State is not (PetState.Chasing or PetState.WallScratch)) claimedSpot = Position;
         player.Update(dt);
     }
 
@@ -403,14 +406,31 @@ public sealed class PetBrain
 
     enum MoveResult { Moved, Arrived, Blocked }
 
+    /// <summary>Empieza a seguir el cursor: elige un sitio libre a su alrededor.</summary>
+    void StartChase(Vec cursor, ScreenLayout screens)
+    {
+        State = PetState.Chasing;
+        chaseTime = 0;
+        PickCursorSpot(cursor, screens);
+    }
+
     void Chase(double dt, Vec cursor, ScreenLayout screens)
     {
         chaseTime += dt;
-        Vec goal = GoalFor(cursor, screens, out Vec target, out Area area);
+        Vec goal = GoalFor(cursor, screens, out Wall? wall);
+        claimedSpot = goal;
+
+        // Si su sitio ha quedado encima del de otro gato (p. ej. al llegar al borde de la pantalla), busca otro.
+        if ((spotCheckTimer -= dt) <= 0 && wall is null && SpotTaken(goal))
+        {
+            PickCursorSpot(cursor, screens);
+            goal = claimedSpot = GoalFor(cursor, screens, out wall);
+        }
+
         switch (MoveTowards(goal, SpeedBodiesPerSecond, dt, screens))
         {
-            case MoveResult.Arrived when (target - goal).Length > WakeBodies * Size:
-                EnterWallScratch(WallTowards(target, area), goal);
+            case MoveResult.Arrived when wall is Wall w:
+                EnterWallScratch(w, goal);
                 break;
             case MoveResult.Arrived:
                 if (chaseTime > CaughtAfterSeconds && rng.NextDouble() < 0.5) Say(Speech.Caught);
@@ -459,26 +479,78 @@ public sealed class PetBrain
         return MoveResult.Blocked;
     }
 
-    /// <summary>Dónde quiere sentarse respecto al cursor, ya metido en el monitor del cursor.</summary>
-    Vec GoalFor(Vec cursor, ScreenLayout screens, out Vec target, out Area area)
+    /// <summary>
+    /// Dónde quiere sentarse respecto al cursor, ya metido en el monitor del cursor. Si el cursor
+    /// está fuera de su alcance (sobre la barra de tareas, pegado al borde), va lo más cerca posible
+    /// y <paramref name="wall"/> dice qué borde arañar al llegar.
+    /// </summary>
+    Vec GoalFor(Vec cursor, ScreenLayout screens, out Wall? wall)
     {
-        target = TargetFor(cursor);
-        area = screens.WorkAreaAt(cursor);
-        return area.ClampSquare(target, Size);
+        Area area = screens.WorkAreaAt(cursor);
+        Vec atCursor = cursor - Half;
+        Vec clamped = area.ClampSquare(atCursor, Size);
+        wall = (atCursor - clamped).Length >= CursorAtWallBodies * Size ? WallTowards(atCursor, area) : null;
+        return wall is null ? area.ClampSquare(cursor + cursorOffset, Size) : clamped;
     }
 
     /// <summary>
-    /// Esquina superior izquierda junto al cursor, sin taparlo. La mascota 0 se sienta abajo
-    /// a la derecha (como EkoNeko), la 1 abajo a la izquierda, la 2 arriba a la derecha…
+    /// Elige al azar dónde sentarse junto al cursor, sin taparlo y sin pisar el sitio de otro gato.
+    /// Busca primero pegado al cursor y, si no queda sitio libre, cada vez un poco más lejos; entre
+    /// los libres prefiere, con algo de azar, los que le pillan de camino.
     /// </summary>
-    Vec TargetFor(Vec cursor)
+    void PickCursorSpot(Vec cursor, ScreenLayout screens)
     {
-        Vec side = SlotSides[Slot % SlotSides.Length];
-        double gap = CursorGapBodies + Slot / SlotSides.Length * 1.1;
-        double x = side.X > 0 ? cursor.X + gap * Size : cursor.X - (gap + 1) * Size;
-        double y = side.Y > 0 ? cursor.Y + gap * Size : cursor.Y - (gap + 1) * Size;
-        return new Vec(x, y);
+        Area area = screens.WorkAreaAt(cursor);
+        double inner = 0.5 + CursorGapBodies;   // del centro del gato al cursor, para no taparlo
+        Vec chosen = area.ClampSquare(cursor + new Vec(CursorGapBodies * Size, CursorGapBodies * Size), Size);
+        double chosenApart = double.NegativeInfinity;
+        foreach (double spread in new[] { CursorSpotSpreadBodies, 1.2, 2.0, 3.0 })
+        {
+            Vec? best = null;
+            double bestCost = double.PositiveInfinity;
+            for (int i = 0; i < 14; i++)
+            {
+                double angle = rng.NextDouble() * 2 * Math.PI;
+                Vec dir = new(Math.Cos(angle), Math.Sin(angle));
+                dir *= 1 / Math.Max(Math.Abs(dir.X), Math.Abs(dir.Y));   // contorno cuadrado alrededor del cursor
+                Vec spot = area.ClampSquare(cursor + dir * ((inner + rng.NextDouble() * spread) * Size) - Half, Size);
+                var body = new Area(spot.X, spot.Y, spot.X + Size, spot.Y + Size);
+                if (body.Contains(cursor)) continue;   // pegado al borde, taparía el cursor
+                double apart = ClosestApart(spot);
+                if (apart < SpotApartBodies * Size)
+                {
+                    if (apart > chosenApart) { chosen = spot; chosenApart = apart; }   // por si no hay ninguno libre
+                    continue;
+                }
+                double cost = (spot - Position).Length * (0.6 + 0.8 * rng.NextDouble());
+                if (cost < bestCost) { best = spot; bestCost = cost; }
+            }
+            if (best is Vec found) { chosen = found; break; }
+        }
+        cursorOffset = chosen - cursor;
+        claimedSpot = chosen;
+        spotCheckTimer = 0.7;
     }
+
+    /// <summary>Distancia "en cuadrado" entre dos esquinas: la mayor de la horizontal y la vertical.</summary>
+    static double Apart(Vec a, Vec b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    /// <summary>Lo cerca que quedaría <paramref name="spot"/> del sitio que ocupa (o va a ocupar) otro gato.</summary>
+    double ClosestApart(Vec spot)
+    {
+        double closest = double.PositiveInfinity;
+        foreach (var o in Others)
+            if (o.State != PetState.Dragged) closest = Math.Min(closest, Apart(spot, o.claimedSpot));
+        return closest;
+    }
+
+    /// <summary>
+    /// ¿Su sitio pisa el de otro gato que tiene preferencia? La tienen los que ya están quietos y,
+    /// entre dos que te siguen, el de número menor; así solo cambia de sitio uno de los dos.
+    /// </summary>
+    bool SpotTaken(Vec spot) => Others.Any(o => o.State != PetState.Dragged
+        && Apart(spot, o.claimedSpot) < 0.9 * SpotApartBodies * (Size + o.Size) / 2
+        && (o.State is not (PetState.Chasing or PetState.WallScratch) || o.Slot < Slot));
 
     Vec BedSpot(ScreenLayout screens)
     {
@@ -492,12 +564,12 @@ public sealed class PetBrain
     void StartWander(ScreenLayout screens)
     {
         napWithFriend = false;
-        // Busca un sitio que no esté demasiado cerca, para que el paseo se note.
-        for (int i = 0; i < 5; i++)
+        // Busca un sitio que no esté demasiado cerca, para que el paseo se note, y que no sea el de otro gato.
+        for (int i = 0; i < 10; i++)
         {
             Vec spot = screens.RandomSpot(Center, Size, rng);
             wanderTarget = screens.WorkAreaAt(spot + Half).ClampSquare(spot, Size);
-            if ((wanderTarget - Position).Length > 2 * Size) break;
+            if ((wanderTarget - Position).Length > 2 * Size && ClosestApart(wanderTarget) >= SpotApartBodies * Size) break;
         }
         State = PetState.Wandering;
     }
@@ -711,9 +783,16 @@ public sealed class PetBrain
     {
         double side = Center.X <= sleeper.Center.X ? -1 : 1;
         Area area = screens.WorkAreaAt(sleeper.Center);
-        wanderTarget = area.ClampSquare(sleeper.Position + new Vec(side * Size, 0), Size);
-        State = PetState.Wandering;
-        napWithFriend = true;
+        // A su lado, el más cercano que esté libre (si los dos están ocupados, no va).
+        foreach (double s in new[] { side, -side })
+        {
+            Vec spot = area.ClampSquare(sleeper.Position + new Vec(s * Size, 0), Size);
+            if (ClosestApart(spot) < 0.9 * SpotApartBodies * Size) continue;
+            wanderTarget = spot;
+            State = PetState.Wandering;
+            napWithFriend = true;
+            return;
+        }
     }
 
     void NapNextToFriend(Vec cursor)

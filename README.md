@@ -41,12 +41,14 @@ Choose one of three behaviors:
 
 And whatever the behavior:
 
-- **When he catches the cursor** he sits down and does something different every time: licks
+- **When he catches the cursor** he sits down somewhere next to it (a different spot each time)
+  and does something different every time: licks
   himself, scratches, yawns, looks around… until he falls asleep. If you move the cursor away
   while he's sleeping, sometimes he wakes up to follow you and sometimes he just keeps sleeping.
 - **Zoomies**: every now and then he gets a burst of energy and sprints around the screen.
-- **Several cats** play chase with each other, say hello when they meet, and sometimes curl up
-  to sleep next to a cat who's already napping.
+- **Several cats** each pick their own spot around the cursor, so they don't sit on top of each
+  other. They play chase, say hello when they meet, and sometimes curl up to sleep next to a cat
+  who's already napping.
 - **When you're away** (5 minutes without touching the mouse or keyboard) the cats take a nap
   where they are, and greet you when you come back.
 - **Full-screen games, videos and presentations**: the cats hide and come back when you're done.
