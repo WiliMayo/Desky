@@ -3,41 +3,46 @@ using System.IO;
 namespace Desky;
 
 /// <summary>
-/// Dónde guarda Desky sus archivos: siempre en la misma carpeta que Desky.exe (ajustes, pieles
-/// propias y registro de errores). Si esa carpeta no deja escribir, Desky funciona igual pero
-/// avisa de que no puede guardar (ver <see cref="PetManager.SaveSettings"/>).
+/// Dónde guarda Desky sus archivos: en %AppData%\Desky (ajustes, pieles propias y registro de
+/// errores). Así Desky.exe puede estar en cualquier carpeta sin dejar nada a su lado. Si no se
+/// puede escribir, Desky funciona igual pero avisa (ver <see cref="PetManager.SaveSettings"/>).
 /// </summary>
 public static class AppPaths
 {
-    /// <summary>La carpeta que se usaba antes; solo se lee una vez, para traerse lo que hubiera.</summary>
-    public static string LegacyFolder { get; } = Path.Combine(
+    public static string DataFolder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Desky");
 
-    public static string DataFolder { get; } = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+    /// <summary>La carpeta de Desky.exe: hasta la versión 0.1.1 los archivos se guardaban aquí.</summary>
+    public static string ExeFolder { get; } = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
 
     public static string SettingsFile => Path.Combine(DataFolder, "settings.json");
     public static string SkinsFolder => Path.Combine(DataFolder, "Pieles");
     public static string ErrorLog => Path.Combine(DataFolder, "error.log");
 
     /// <summary>
-    /// La primera vez que Desky arranca en su carpeta nueva, se trae los ajustes y las pieles
-    /// propias de %AppData%\Desky. Copia, no mueve: lo de %AppData% se queda como estaba.
+    /// Se trae lo que las versiones anteriores guardaban junto a Desky.exe: los ajustes, si son más
+    /// recientes que los de %AppData% (o allí no hay), y las pieles propias, si en %AppData% aún no
+    /// hay carpeta de pieles. Copia, no mueve: lo de junto al exe se queda como estaba.
     /// </summary>
-    public static void MigrateFromLegacy()
+    public static void MigrateFromExeFolder()
     {
         try
         {
-            string oldSettings = Path.Combine(LegacyFolder, "settings.json");
-            if (!File.Exists(SettingsFile) && File.Exists(oldSettings))
-                File.Copy(oldSettings, SettingsFile);
+            string oldSettings = Path.Combine(ExeFolder, "settings.json");
+            if (File.Exists(oldSettings) && (!File.Exists(SettingsFile)
+                || File.GetLastWriteTimeUtc(oldSettings) > File.GetLastWriteTimeUtc(SettingsFile)))
+            {
+                Directory.CreateDirectory(DataFolder);
+                File.Copy(oldSettings, SettingsFile, overwrite: true);
+            }
 
-            string oldSkins = Path.Combine(LegacyFolder, "Pieles");
+            string oldSkins = Path.Combine(ExeFolder, "Pieles");
             if (!Directory.Exists(SkinsFolder) && Directory.Exists(oldSkins))
                 CopyFolder(oldSkins, SkinsFolder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Si no se puede copiar, se empieza de cero en la carpeta nueva.
+            // Si no se puede copiar, se empieza de cero en %AppData%.
         }
     }
 

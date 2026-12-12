@@ -153,9 +153,8 @@ public sealed class Strings
         SameTime = "Bedtime and wake-up time can't be the same.",
         StartupFailed = "Couldn't change Start with Windows: {0}",
         SkinsFolderFailed = "Couldn't open the skins folder:\n{0}",
-        SaveFailed = "Desky can't save its settings in its own folder:\n{0}\n\n{1}\n\n" +
-                     "Desky will keep working, but your changes won't be remembered. " +
-                     "Move the Desky folder somewhere you can write to (for example, Documents).",
+        SaveFailed = "Desky can't save its settings in its folder:\n{0}\n\n{1}\n\n" +
+                     "Desky will keep working, but your changes won't be remembered.",
         UnexpectedError = "Desky ran into an error but is still running:\n\n{0}\n\nDetails are in {1}",
         SkinsReadmeFile = "ReadMe.txt",
         SkinsReadme =
@@ -232,8 +231,7 @@ public sealed class Strings
         StartupFailed = "No se pudo cambiar el inicio con Windows: {0}",
         SkinsFolderFailed = "No se pudo abrir la carpeta de pieles:\n{0}",
         SaveFailed = "Desky no puede guardar sus ajustes en su carpeta:\n{0}\n\n{1}\n\n" +
-                     "Desky seguirá funcionando, pero no recordará tus cambios. " +
-                     "Mueve la carpeta de Desky a un sitio donde se pueda escribir (por ejemplo, Documentos).",
+                     "Desky seguirá funcionando, pero no recordará tus cambios.",
         UnexpectedError = "Desky tuvo un error pero sigue funcionando:\n\n{0}\n\nLos detalles están en {1}",
         SkinsReadmeFile = "Léeme.txt",
         SkinsReadme =

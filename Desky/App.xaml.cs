@@ -33,7 +33,7 @@ public partial class App : Application
             return;
         }
 
-        AppPaths.MigrateFromLegacy();
+        AppPaths.MigrateFromExeFolder();
         StartupRegistration.MigrateFromRegistry();
         manager = new PetManager();
         manager.Start();
@@ -53,6 +53,7 @@ public partial class App : Application
         e.Handled = true;
         try
         {
+            System.IO.Directory.CreateDirectory(AppPaths.DataFolder);
             System.IO.File.AppendAllText(AppPaths.ErrorLog, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}\n\n");
         }
         catch (Exception) { /* sin registro, pero seguimos */ }

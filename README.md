@@ -8,15 +8,13 @@ multiple cats, skins, a more natural personality, and support for modern multi-m
 
 ## Download
 
-1. Go to [Releases](../../releases) and download **Desky-*version*-win-x64.zip**.
-2. Extract it anywhere you like (for example, in your Documents folder).
-3. Run `Desky\Desky.exe`.
+1. Go to [Releases](../../releases) and download **Desky-*version*-win-x64.exe**.
+2. Put it wherever you like (for example, in your Documents folder) and run it.
 
-There's nothing to install. It runs on Windows 10 and 11 (64-bit). The folder is portable: it
-keeps its settings and your custom skins inside, so you can move it or carry it on a USB drive.
+That's it: a single file, nothing to install or unzip. It runs on Windows 10 and 11 (64-bit).
 
-> Avoid extracting it inside *Program Files*: Windows doesn't let programs save files there, so
-> Desky wouldn't be able to remember your settings (it will warn you if that happens).
+> Windows may warn you the first time, because Desky isn't from a known publisher. Click
+> **More info** → **Run anyway**.
 
 ## How to use it
 
@@ -85,8 +83,8 @@ and Silver.
 
 You can also make your own:
 
-1. Right-click a cat → **Skin** → **Open custom skins folder…** (the `Pieles` folder next to
-   `Desky.exe`).
+1. Right-click a cat → **Skin** → **Open custom skins folder…** (or the button in
+   **Settings…** → **Cats**). It opens `%AppData%\Desky\Pieles`.
 2. Create a folder there with the name of your skin.
 3. Put 32×32 PNG images inside, using the same file names as the built-in sprites
    (in [`Desky/Resources`](Desky/Resources), for example `Eko_stand.png` or `MovDer1.png`).
@@ -96,16 +94,22 @@ Your skin will show up in the **Skin** menu the next time you open it.
 
 ## Where Desky keeps its files
 
-Everything lives in the same folder as `Desky.exe`:
+Desky keeps everything in `%AppData%\Desky` (type it in the Run dialog, <kbd>Win</kbd>+<kbd>R</kbd>,
+to open it), so `Desky.exe` doesn't leave anything next to it:
 
 - `settings.json`: your settings, your cats and where they were on the screen
 - `Pieles\`: your custom skins
 - `error.log`: only created if something unexpected goes wrong
 
-"Start with Windows" is the only thing outside that folder: it adds a `Desky` shortcut to your
-Startup folder (type `shell:startup` in the Run dialog, <kbd>Win</kbd>+<kbd>R</kbd>, to see it).
-You can also delete that shortcut by hand. If you move the Desky folder, turn the option off and
-on again so the shortcut points to the new place.
+If you used version 0.1.1 or earlier, which kept these files next to `Desky.exe`, Desky copies
+them to `%AppData%\Desky` the first time you run the new version.
+
+"Start with Windows" adds a `Desky` shortcut to your Startup folder (type `shell:startup` in the
+Run dialog to see it). You can also delete that shortcut by hand. If you move `Desky.exe`, turn
+the option off and on again so the shortcut points to the new place.
+
+To remove Desky completely, delete `Desky.exe`, the `%AppData%\Desky` folder and, if you turned on
+"Start with Windows", that shortcut.
 
 ## Credits
 
