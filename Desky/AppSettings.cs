@@ -9,7 +9,21 @@ namespace Desky;
 public sealed class PetSettings
 {
     public string Skin { get; set; } = SkinLibrary.Default;
+
+    /// <summary>Nombre que le pones (vacío = sin nombre). Null = nunca se le puso: el primer gato se llama Desky.</summary>
+    public string? Name { get; set; }
+
     public bool Paused { get; set; }
+
+    public const int MaxNameLength = 24;
+    public const string FirstName = "Desky";
+
+    /// <summary>El nombre limpio: sin espacios sobrantes y como mucho <see cref="MaxNameLength"/> letras.</summary>
+    public static string CleanName(string? name)
+    {
+        name = (name ?? "").Trim();
+        return name.Length > MaxNameLength ? name[..MaxNameLength].TrimEnd() : name;
+    }
 
     /// <summary>Última posición (píxeles físicos, esquina superior izquierda). Null = la elige la app.</summary>
     public int? X { get; set; }
@@ -87,6 +101,8 @@ public sealed class AppSettings
 
         if (Pets.Count == 0)
             Pets.Add(new PetSettings { X = X, Y = Y, Paused = Paused ?? false });
+        if (Pets[0].Name is null) Pets[0].Name = PetSettings.FirstName;   // el gato de siempre se llama Desky
+        foreach (var pet in Pets) pet.Name = PetSettings.CleanName(pet.Name);
         X = Y = null;
         Paused = null;
     }

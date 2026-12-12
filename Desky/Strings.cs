@@ -62,6 +62,11 @@ public sealed class Strings
     public required string SleepFromTip { get; init; }
     public required string SleepUntilTip { get; init; }
     public required string Corner { get; init; }
+    public required string SettingsTab { get; init; }
+    public required string CatsTab { get; init; }
+    public required string CatsHelp { get; init; }
+    public required string CatName { get; init; }
+    public required string CatsCount { get; init; }   // {0} = gatos, {1} = máximo
     public required string SkinsSection { get; init; }
     public required string SkinsHelp { get; init; }
     public required string Ok { get; init; }
@@ -134,6 +139,11 @@ public sealed class Strings
         SleepFromTip = "Bedtime (HH:mm)",
         SleepUntilTip = "Wake-up time (HH:mm)",
         Corner = "Corner",
+        SettingsTab = "Settings",
+        CatsTab = "Cats",
+        CatsHelp = "Add or remove cats and give each one a name. Changes are applied when you press OK.",
+        CatName = "Name",
+        CatsCount = "{0} of {1}",
         SkinsSection = "Skins",
         SkinsHelp = "Right-click a cat → Skin to change its skin. You can also make your own skins from your PNG files.",
         Ok = "OK",
@@ -207,6 +217,11 @@ public sealed class Strings
         SleepFromTip = "Hora de dormir (HH:mm)",
         SleepUntilTip = "Hora de despertar (HH:mm)",
         Corner = "Esquina",
+        SettingsTab = "Ajustes",
+        CatsTab = "Gatos",
+        CatsHelp = "Añade o quita gatos y ponle un nombre a cada uno. Los cambios se aplican al pulsar Aceptar.",
+        CatName = "Nombre",
+        CatsCount = "{0} de {1}",
         SkinsSection = "Pieles",
         SkinsHelp = "Cambia la piel de un gato con clic derecho sobre él → Piel. También puedes crear pieles propias con tus PNG.",
         Ok = "Aceptar",

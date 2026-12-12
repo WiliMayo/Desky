@@ -32,7 +32,11 @@
     </Window.Resources>
 
     <!-- Los textos los pone SettingsWindow.ApplyTexts, en el idioma elegido. -->
-    <StackPanel Margin="20,8,20,16">
+    <StackPanel Margin="12,12,12,16">
+      <TabControl x:Name="Tabs">
+        <!-- Pestaña de ajustes -->
+        <TabItem x:Name="SettingsTab">
+        <StackPanel Margin="10,0,10,10">
         <!-- Comportamiento -->
         <TextBlock x:Name="BehaviorTitle" Style="{StaticResource Section}" />
         <ComboBox x:Name="BehaviorBox" />
@@ -84,16 +88,35 @@
             </StackPanel>
         </StackPanel>
 
+        </StackPanel>
+        </TabItem>
+
+        <!-- Pestaña de gatos -->
+        <TabItem x:Name="CatsTab">
+        <StackPanel Margin="10,0,10,10">
+        <!-- Gatos: los rellena SettingsWindow.ShowPets -->
+        <TextBlock x:Name="CatsHelpText" TextWrapping="Wrap" Foreground="#555" Margin="0,14,0,10" />
+        <UniformGrid x:Name="CatsPanel" Columns="2" />
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <ComboBox x:Name="NewCatSkinBox" MinWidth="150" />
+            <Button x:Name="AddCatButton" Padding="10,3" Margin="8,0,0,0" Click="AddCat_Click" />
+            <TextBlock x:Name="CatsCountText" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="#555" />
+        </StackPanel>
+
         <!-- Pieles -->
         <TextBlock x:Name="SkinsTitle" Style="{StaticResource Section}" />
         <TextBlock x:Name="SkinsHelpText" TextWrapping="Wrap" Foreground="#555" />
         <Button x:Name="OpenSkinsButton" HorizontalAlignment="Left"
                 Padding="10,3" Margin="0,8,0,0" Click="OpenSkins_Click" />
 
-        <TextBlock x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="0,12,0,0"
+        </StackPanel>
+        </TabItem>
+      </TabControl>
+
+        <TextBlock x:Name="ErrorText" Foreground="#C62828" TextWrapping="Wrap" Margin="4,12,4,0"
                    Visibility="Collapsed" />
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button x:Name="OkButton" IsDefault="True" MinWidth="90" Padding="10,4" Click="Accept_Click" />
             <Button x:Name="CancelButton" IsCancel="True" MinWidth="90" Padding="10,4" Margin="8,0,0,0"
                     Click="Cancel_Click" />

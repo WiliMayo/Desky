@@ -1,10 +1,19 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using Desky.Pet;
 
 namespace Desky;
+
+/// <summary>Un gato que se añadirá al pulsar Aceptar.</summary>
+public sealed class NewPet(string skin)
+{
+    public string Skin { get; } = skin;
+    public string Name { get; set; } = "";
+}
 
 /// <summary>Ventana de ajustes. Los cambios se aplican al pulsar Aceptar.</summary>
 public partial class SettingsWindow : Window
@@ -15,11 +24,21 @@ public partial class SettingsWindow : Window
     Strings text = Strings.Current;
     string? errorKey;   // para volver a escribir el error si cambia el idioma
 
+    // Cambios en los gatos que se aplican al pulsar Aceptar.
+    readonly HashSet<PetWindow> catsToRemove = [];
+    readonly List<NewPet> catsToAdd = [];
+    readonly Dictionary<PetWindow, string> newNames = [];   // nombres cambiados de los gatos que ya están
+
     public SettingsWindow(PetManager manager)
     {
         InitializeComponent();
         this.manager = manager;
         var s = manager.Settings;
+        manager.Skins.Refresh();   // por si hay pieles propias nuevas
+        manager.PetsChanged += OnPetsChanged;
+        Closed += (_, _) => manager.PetsChanged -= OnPetsChanged;
+        // Las pestañas, del alto de la de ajustes (la más larga): así la ventana no cambia de tamaño al pasar de una a otra.
+        Loaded += (_, _) => Tabs.Height = Tabs.ActualHeight;
 
         LanguageBox.ItemsSource = Strings.Languages.Select(l => l.Name).ToList();
         LanguageBox.SelectedIndex = Math.Max(0, Array.FindIndex(Strings.Languages, l => l.Language == s.Language));
@@ -50,6 +69,7 @@ public partial class SettingsWindow : Window
         Fill(BehaviorBox, PetManager.Behaviors.Select(text.BehaviorName), behavior);
         Fill(SizeBox, text.SizeNames, size);
         Fill(CornerBox, Corners.Select(text.CornerName), corner);
+        Fill(NewCatSkinBox, manager.Skins.Names.Select(text.SkinName), NewCatSkinBox.SelectedIndex);
     }
 
     static void Fill(ComboBox box, IEnumerable<string> labels, int selected)
@@ -77,6 +97,11 @@ public partial class SettingsWindow : Window
         SleepStartBox.ToolTip = text.SleepFromTip;
         SleepEndBox.ToolTip = text.SleepUntilTip;
         CornerTitle.Text = text.Corner;
+        SettingsTab.Header = text.SettingsTab;
+        CatsTab.Header = text.CatsTab;
+        CatsHelpText.Text = text.CatsHelp;
+        AddCatButton.Content = text.AddPet;
+        ShowPets();
         SkinsTitle.Text = text.SkinsSection;
         SkinsHelpText.Text = text.SkinsHelp;
         OpenSkinsButton.Content = text.OpenSkinsFolder;
@@ -104,6 +129,106 @@ public partial class SettingsWindow : Window
     }
 
     void OpenSkins_Click(object sender, RoutedEventArgs e) => PetManager.OpenSkinsFolder();
+
+    // ===================== Gatos =====================
+
+    /// <summary>Gatos que quedarán al pulsar Aceptar.</summary>
+    int CatCount => manager.Pets.Count(p => !catsToRemove.Contains(p)) + catsToAdd.Count;
+
+    /// <summary>Si con los ajustes abiertos se quita o cambia un gato desde el menú, la lista se pone al día.</summary>
+    void OnPetsChanged()
+    {
+        catsToRemove.RemoveWhere(p => !manager.Pets.Contains(p));
+        foreach (var gone in newNames.Keys.Where(p => !manager.Pets.Contains(p)).ToList()) newNames.Remove(gone);
+        while (catsToAdd.Count > 0 && CatCount > AppSettings.MaxPets) catsToAdd.RemoveAt(catsToAdd.Count - 1);
+        ShowPets();
+    }
+
+    /// <summary>
+    /// Una fila por gato (los actuales y los que se van a añadir): su dibujo, su nombre (se puede
+    /// cambiar) y el botón de quitarlo.
+    /// </summary>
+    void ShowPets(bool focusLast = false)
+    {
+        CatsPanel.Children.Clear();
+        TextBox? last = null;
+        int number = 0;
+        foreach (var pet in manager.Pets.Where(p => !catsToRemove.Contains(p)))
+        {
+            var current = pet;
+            string name = newNames.TryGetValue(current, out var typed) ? typed : current.Settings.Name ?? "";
+            CatsPanel.Children.Add(CatRow(++number, current.Settings.Skin, name,
+                rename: n => newNames[current] = n,
+                remove: () => { catsToRemove.Add(current); newNames.Remove(current); }, out last));
+        }
+        foreach (var added in catsToAdd.ToList())
+        {
+            var current = added;
+            CatsPanel.Children.Add(CatRow(++number, current.Skin, current.Name,
+                rename: n => current.Name = n,
+                remove: () => catsToAdd.Remove(current), out last));
+        }
+        AddCatButton.IsEnabled = NewCatSkinBox.IsEnabled = CatCount < AppSettings.MaxPets;
+        CatsCountText.Text = string.Format(text.CatsCount, CatCount, AppSettings.MaxPets);
+        if (focusLast && last is not null) Dispatcher.BeginInvoke(() => last.Focus());
+    }
+
+    UIElement CatRow(int number, string skin, string name, Action<string> rename, Action remove, out TextBox nameBox)
+    {
+        var image = new Image
+        {
+            Source = manager.Skins.Get(skin)["Eko_stand"],
+            Width = 32,
+            Height = 32,
+            Stretch = Stretch.Fill,
+            ToolTip = text.SkinName(skin),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
+
+        nameBox = new TextBox
+        {
+            Text = name,
+            MaxLength = PetSettings.MaxNameLength,
+            Width = double.NaN,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(6, 0, 4, 0),
+            ToolTip = text.CatName,
+        };
+        AutomationProperties.SetName(nameBox, $"{text.CatName} {number}");
+        var box = nameBox;
+        box.TextChanged += (_, _) => rename(box.Text);
+
+        var removeButton = new Button
+        {
+            Content = "✕",
+            FontSize = 10,
+            Width = 20,
+            Height = 20,
+            Padding = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = text.RemovePet,
+            IsEnabled = CatCount > 1,   // siempre queda al menos uno
+        };
+        AutomationProperties.SetName(removeButton, $"{text.RemovePet} {number}");
+        removeButton.Click += (_, _) => { remove(); ShowPets(); };
+
+        var row = new DockPanel { Margin = new Thickness(0, 0, 10, 6) };
+        DockPanel.SetDock(image, Dock.Left);
+        DockPanel.SetDock(removeButton, Dock.Right);
+        row.Children.Add(image);
+        row.Children.Add(removeButton);
+        row.Children.Add(nameBox);
+        return row;
+    }
+
+    void AddCat_Click(object sender, RoutedEventArgs e)
+    {
+        if (CatCount >= AppSettings.MaxPets) return;
+        catsToAdd.Add(new NewPet(manager.Skins.Names[Math.Max(0, NewCatSkinBox.SelectedIndex)]));
+        ShowPets(focusLast: true);   // para escribirle el nombre enseguida
+    }
 
     // IsCancel solo cierra ventanas abiertas como diálogo; esta no lo es. (También responde a Esc.)
     void Cancel_Click(object sender, RoutedEventArgs e) => Close();
@@ -133,6 +258,8 @@ public partial class SettingsWindow : Window
                 return;
             }
         }
+
+        manager.ChangePets(catsToRemove, catsToAdd, newNames);
 
         var s = manager.Settings;
         s.Language = SelectedLanguage;

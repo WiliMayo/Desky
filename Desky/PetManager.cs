@@ -45,6 +45,9 @@ public sealed class PetManager
     public SkinLibrary Skins { get; } = new();
     public ScreenLayout Screens { get; private set; }
     public IReadOnlyList<PetWindow> Pets => pets;
+
+    /// <summary>Se añadió o quitó un gato, o cambió su piel (p. ej. desde el menú con los ajustes abiertos).</summary>
+    public event Action? PetsChanged;
     public bool PetsVisible { get; private set; } = true;
     public bool AllPaused => pets.All(p => p.Brain.Paused);
 
@@ -117,29 +120,55 @@ public sealed class PetManager
         return pet;
     }
 
-    public void AddPet(string skin)
+    public void AddPet(string skin) => ChangePets([], [new NewPet(skin)]);
+
+    public void RemovePet(PetWindow pet) => ChangePets([pet], []);
+
+    /// <summary>
+    /// Quita y añade gatos de una vez (desde el menú o desde los ajustes) y guarda. Respeta los
+    /// límites: siempre queda al menos uno y nunca hay más de <see cref="AppSettings.MaxPets"/>.
+    /// Los que ya no están (quitados mientras tanto desde el menú) se ignoran. También pone los
+    /// nombres nuevos (<paramref name="rename"/>) a los gatos que ya estaban.
+    /// </summary>
+    public void ChangePets(IEnumerable<PetWindow> remove, IEnumerable<NewPet> add,
+        IReadOnlyDictionary<PetWindow, string>? rename = null)
     {
-        if (pets.Count >= AppSettings.MaxPets) return;
-        ShowAll();
+        var removing = remove.Where(pets.Contains).Distinct().ToList();
+        if (removing.Count >= pets.Count) removing.RemoveRange(0, removing.Count - pets.Count + 1);   // queda uno
+        var adding = add.Take(AppSettings.MaxPets - (pets.Count - removing.Count)).ToList();
 
-        // Aparece en un sitio al azar del monitor donde está el cursor, y saluda.
-        var area = Screens.WorkAreaAt(NativeMethods.CursorPosition());
-        var spot = new Vec(area.Left + Random.Shared.NextDouble() * Math.Max(0, area.Width - 128),
-                           area.Top + Random.Shared.NextDouble() * Math.Max(0, area.Height - 128));
+        bool renamed = false;
+        foreach (var (pet, name) in rename ?? new Dictionary<PetWindow, string>())
+        {
+            string clean = PetSettings.CleanName(name);
+            if (!pets.Contains(pet) || pet.Settings.Name == clean) continue;
+            pet.Settings.Name = clean;
+            renamed = true;
+        }
+        if (removing.Count == 0 && adding.Count == 0 && !renamed) return;
 
-        var petSettings = new PetSettings { Skin = skin };
-        Settings.Pets.Add(petSettings);
-        CreatePet(petSettings, spot).Greet();
+        foreach (var pet in removing)
+        {
+            pets.Remove(pet);
+            Settings.Pets.Remove(pet.Settings);
+            pet.CloseForGood();
+        }
+        for (int i = 0; i < pets.Count; i++) pets[i].Brain.Slot = i;   // sin huecos en la fila de dormir
+
+        if (adding.Count > 0) ShowAll();
+        foreach (var newPet in adding)
+        {
+            // Aparece en un sitio al azar del monitor donde está el cursor, y saluda.
+            var area = Screens.WorkAreaAt(NativeMethods.CursorPosition());
+            var spot = new Vec(area.Left + Random.Shared.NextDouble() * Math.Max(0, area.Width - 128),
+                               area.Top + Random.Shared.NextDouble() * Math.Max(0, area.Height - 128));
+            var petSettings = new PetSettings { Skin = newPet.Skin, Name = PetSettings.CleanName(newPet.Name) };
+            Settings.Pets.Add(petSettings);
+            CreatePet(petSettings, spot).Greet();
+        }
+
         SaveSettings();
-    }
-
-    public void RemovePet(PetWindow pet)
-    {
-        if (pets.Count <= 1 || !pets.Remove(pet)) return;
-        Settings.Pets.Remove(pet.Settings);
-        pet.CloseForGood();
-        for (int i = 0; i < pets.Count; i++) pets[i].Brain.Slot = i;   // sin huecos alrededor del cursor
-        SaveSettings();
+        PetsChanged?.Invoke();
     }
 
     public void TogglePauseAll()
@@ -247,6 +276,12 @@ public sealed class PetManager
 
         if (pet is not null)
         {
+            // Arriba, el nombre del gato (si tiene), para saber de cuál es el menú.
+            if (!string.IsNullOrEmpty(pet.Settings.Name))
+            {
+                items.Add(new Forms.ToolStripLabel(pet.Settings.Name) { Font = new System.Drawing.Font(Forms.Control.DefaultFont, System.Drawing.FontStyle.Bold) });
+                items.Add(new Forms.ToolStripSeparator());
+            }
             items.Add(Item(pet.Brain.Paused ? t.Follow : t.Stay, () =>
             {
                 pet.SetPaused(!pet.Brain.Paused);
@@ -255,7 +290,7 @@ public sealed class PetManager
 
             var skinMenu = new Forms.ToolStripMenuItem(t.Skin);
             foreach (var skin in Skins.Names)
-                skinMenu.DropDownItems.Add(Item(t.SkinName(skin), () => { pet.SetSkin(skin); SaveSettings(); },
+                skinMenu.DropDownItems.Add(Item(t.SkinName(skin), () => { pet.SetSkin(skin); SaveSettings(); PetsChanged?.Invoke(); },
                     check: skin.Equals(pet.Settings.Skin, StringComparison.OrdinalIgnoreCase)));
             skinMenu.DropDownItems.Add(new Forms.ToolStripSeparator());
             skinMenu.DropDownItems.Add(Item(t.OpenSkinsFolder, OpenSkinsFolder));

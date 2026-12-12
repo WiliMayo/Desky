@@ -28,7 +28,8 @@ keeps its settings and your custom skins inside, so you can move it or carry it 
 | **Tray icon** | The general menu; double-click to hide or show the cats |
 
 From the menu you can add more cats (up to 12), pick the behavior, size and speed, and open
-**Settings…** for everything else.
+**Settings…** for everything else, including the **Cats** tab, where you can add, remove and
+name your cats. The first one is called Desky.
 
 ## How he behaves
 
@@ -71,6 +72,7 @@ Open them from the menu → **Settings…**
 | **Hide while a game or video is full screen** | On by default |
 | **Start with Windows** | Open Desky automatically when you sign in |
 | **Sleep schedule** | From / until what time, and which corner of the screen they sleep in |
+| **Cats** (its own tab) | Add cats with the skin you choose, remove them, and give each one a name (shown at the top of his right-click menu) |
 
 Behavior, size, speed, "always on top", speech bubbles and "start with Windows" are also
 available straight from the right-click menu.
