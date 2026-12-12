@@ -217,6 +217,19 @@ Check(rects.All(r => !r.Contains(cp)), "ninguna tapa el cursor");
 Check(ClosestPair(pets) >= 0.8 && pets.All(p => Apart(p.Position + new Vec(32, 32), cp) < 3 * 64),
     $"salen del mismo sitio y se sientan cerca del cursor sin montarse ({ClosestPair(pets):F2} cuerpos): {string.Join(" ", pets.Select(p => p.Position))}");
 
+// Cada gato adicional va un poco más rápido o más lento: no se mueven todos a la vez.
+var varRng = new Random(5);
+var variations = Enumerable.Range(0, 200).Select(_ => PetBrain.RandomSpeedVariation(varRng)).ToList();
+Check(variations.All(v => Math.Abs(v - 1) >= 0.03 - 1e-9 && Math.Abs(v - 1) <= 0.12 + 1e-9)
+      && variations.Any(v => v < 1) && variations.Any(v => v > 1),
+    $"variación de velocidad entre un 3 % y un 12 %, más rápida o más lenta ({variations.Min():F3}…{variations.Max():F3})");
+var slow = new PetBrain(16) { Size = 64, Behavior = Behavior.Follow, SpeedVariation = 0.9 };
+var fast = new PetBrain(17) { Size = 64, Behavior = Behavior.Follow, SpeedVariation = 1.1 };
+slow.Reset(new Vec(300, 500), new Vec(300, 500), scr); fast.Reset(new Vec(300, 600), new Vec(300, 600), scr);
+for (int i = 0; i < 60; i++) { slow.Update(dt, new Vec(1700, 500), scr); fast.Update(dt, new Vec(1700, 600), scr); }
+double slowRan = slow.Position.X - 300, fastRan = fast.Position.X - 300;
+Check(fastRan > slowRan * 1.15, $"el gato más rápido avanza más ({fastRan:F0} px frente a {slowRan:F0} px en 1 s)");
+
 // Cada vez elige un sitio distinto alrededor del cursor, no siempre el mismo lado.
 var lone = new PetBrain(15) { Size = 64, Behavior = Behavior.Follow };
 var cl = new Vec(900, 500);

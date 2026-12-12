@@ -40,6 +40,16 @@ public sealed class PetBrain
     // ---- Ajustes que cambia la app ----
 
     public double SpeedBodiesPerSecond { get; set; } = 2.5;
+
+    /// <summary>
+    /// Cuánto más rápida o más lenta es esta mascota que la velocidad elegida (1 = igual).
+    /// Así, con varios gatos, no se mueven todos a la vez como soldados.
+    /// </summary>
+    public double SpeedVariation { get; set; } = 1;
+
+    /// <summary>Elige al azar una variación para un gato adicional: entre un 3 % y un 12 % más rápido o más lento.</summary>
+    public static double RandomSpeedVariation(Random rng) =>
+        1 + (rng.Next(2) == 0 ? -1 : 1) * (0.03 + rng.NextDouble() * 0.09);
     public Behavior Behavior { get; set; } = Behavior.Natural;
     public Corner BedCorner { get; set; } = Corner.BottomRight;
 
@@ -144,6 +154,9 @@ public sealed class PetBrain
 
     Vec Center => Position + Half;
     Vec Half => new(Size / 2, Size / 2);
+
+    /// <summary>Su velocidad real, en cuerpos por segundo.</summary>
+    double Speed => SpeedBodiesPerSecond * SpeedVariation;
 
     bool FollowsCursor => Behavior == Behavior.Follow || (Behavior == Behavior.Natural && Mood == Mood.Follow);
 
@@ -302,7 +315,7 @@ public sealed class PetBrain
                     EnterAlert();
                     break;
                 }
-                if (MoveTowards(wanderTarget, SpeedBodiesPerSecond * WanderSpeedFactor, dt, screens) != MoveResult.Moved)
+                if (MoveTowards(wanderTarget, Speed * WanderSpeedFactor, dt, screens) != MoveResult.Moved)
                 {
                     if (napWithFriend) NapNextToFriend(cursor);
                     else
@@ -314,7 +327,7 @@ public sealed class PetBrain
                 break;
 
             case PetState.GoingToBed:
-                if (MoveTowards(BedSpot(screens), SpeedBodiesPerSecond, dt, screens) != MoveResult.Moved)
+                if (MoveTowards(BedSpot(screens), Speed, dt, screens) != MoveResult.Moved)
                 {
                     State = PetState.Sleeping;
                     player.Play(Animations.Sleep);
@@ -341,7 +354,7 @@ public sealed class PetBrain
                 break;
 
             case PetState.Zoomies:
-                if (MoveTowards(zoomTarget, SpeedBodiesPerSecond * ZoomiesSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
+                if (MoveTowards(zoomTarget, Speed * ZoomiesSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
                 {
                     if (--zoomLegs > 0) zoomTarget = ZoomSpot(screens);
                     else if (FollowsCursor) StartChase(cursor, screens);   // vuelve contigo
@@ -427,7 +440,7 @@ public sealed class PetBrain
             goal = claimedSpot = GoalFor(cursor, screens, out wall);
         }
 
-        switch (MoveTowards(goal, SpeedBodiesPerSecond, dt, screens))
+        switch (MoveTowards(goal, Speed, dt, screens))
         {
             case MoveResult.Arrived when wall is Wall w:
                 EnterWallScratch(w, goal);
@@ -725,7 +738,7 @@ public sealed class PetBrain
             RestAWhile(cursor, 3, 8);
             return;
         }
-        MoveTowards(mate.Position, SpeedBodiesPerSecond * PlayChaseSpeedFactor, dt, screens, running: true);
+        MoveTowards(mate.Position, Speed * PlayChaseSpeedFactor, dt, screens, running: true);
         if ((mate.Center - Center).Length < CatchBodies * Size)
         {
             // ¡Atrapado! Los dos se sientan un rato.
@@ -751,7 +764,7 @@ public sealed class PetBrain
             RestAWhile(cursor, 2, 6);
             return;
         }
-        if (MoveTowards(fleeTarget, SpeedBodiesPerSecond * PlayFleeSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
+        if (MoveTowards(fleeTarget, Speed * PlayFleeSpeedFactor, dt, screens, running: true) != MoveResult.Moved)
             fleeTarget = FleeSpot(chaser, screens);
     }
 

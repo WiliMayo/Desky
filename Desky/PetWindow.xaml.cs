@@ -31,7 +31,8 @@ public partial class PetWindow : Window
         this.manager = manager;
         Settings = settings;
         SpawnAt = spawnAt;
-        Brain = new PetBrain { Slot = slot };
+        // El primer gato va a la velocidad elegida; cada gato adicional, un poco más rápido o más lento.
+        Brain = new PetBrain { Slot = slot, SpeedVariation = slot == 0 ? 1 : PetBrain.RandomSpeedVariation(Random.Shared) };
         sprites = manager.Skins.Get(settings.Skin);
         sprites.Preload(Animations.AllSprites);
         ApplyAppSettings(manager.Settings);
