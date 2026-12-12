@@ -78,7 +78,7 @@ available straight from the right-click menu.
 ## Skins
 
 Each cat can have his own skin: right-click him → **Skin**. There are twelve built-in colors:
-Orange, Gray, Black, White, Cream, Blue, Blue gray, Chocolate, Cinnamon, Lilac, Brown tabby
+Orange, Gray, Black, White, Cream, Blue, Blue gray, Chocolate, Cinnamon, Grayish beige, Brown tabby
 and Silver.
 
 You can also make your own:

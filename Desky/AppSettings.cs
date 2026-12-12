@@ -83,7 +83,7 @@ public sealed class AppSettings
         Sleep ??= new SleepSchedule();
         if (!Enum.IsDefined(Sleep.Corner)) Sleep.Corner = Corner.BottomRight;
         Pets = (Pets ?? []).Where(p => p is not null).Take(MaxPets).ToList();
-        foreach (var pet in Pets) pet.Skin = string.IsNullOrWhiteSpace(pet.Skin) ? SkinLibrary.Default : pet.Skin;
+        foreach (var pet in Pets) pet.Skin = string.IsNullOrWhiteSpace(pet.Skin) ? SkinLibrary.Default : SkinLibrary.CurrentName(pet.Skin);
 
         if (Pets.Count == 0)
             Pets.Add(new PetSettings { X = X, Y = Y, Paused = Paused ?? false });

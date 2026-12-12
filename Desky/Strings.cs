@@ -118,7 +118,7 @@ public sealed class Strings
             ["Naranja"] = "Orange", ["Gris"] = "Gray", ["Negro"] = "Black",
             ["Blanco"] = "White", ["Crema"] = "Cream", ["Azul"] = "Blue",
             ["Gris azulado"] = "Blue gray", ["Chocolate"] = "Chocolate", ["Canela"] = "Cinnamon",
-            ["Lila"] = "Lilac", ["Atigrado marrón"] = "Brown tabby", ["Plateado"] = "Silver",
+            ["Beige grisáceo"] = "Grayish beige", ["Atigrado marrón"] = "Brown tabby", ["Plateado"] = "Silver",
         },
 
         SettingsTitle = "Desky Settings",

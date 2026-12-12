@@ -52,10 +52,27 @@ public sealed class SkinLibrary
         ("Gris azulado", 0x8E99A6, 0x6D7886),
         ("Chocolate", 0x8A5A3B, 0x663F27),
         ("Canela", 0xC08552, 0x9A6235),
-        ("Lila", 0xC9BAB5, 0xA6948E),
+        ("Beige grisáceo", 0xC9BAB5, 0xA6948E),
         ("Atigrado marrón", 0xB39470, 0x6E5538),
         ("Plateado", 0xD5D8DC, 0x80858D),
     ];
+
+    // Pieles de serie que cambiaron de nombre: los ajustes guardados con el nombre antiguo se traducen.
+    static readonly Dictionary<string, string> Renamed = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Lila"] = "Beige grisáceo",
+    };
+
+    /// <summary>
+    /// El nombre actual de una piel guardada en los ajustes (por si era una de serie que cambió de
+    /// nombre). Si tienes una piel propia con el nombre antiguo, se respeta la tuya.
+    /// </summary>
+    public static string CurrentName(string name)
+    {
+        if (!Renamed.TryGetValue(name, out var renamed)) return name;
+        try { return Directory.Exists(Path.Combine(CustomFolder, name)) ? name : renamed; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return renamed; }
+    }
 
     public static string CustomFolder => AppPaths.SkinsFolder;
 
