@@ -29,22 +29,45 @@ public static class Animations
     /// bostezar, quedarse mirando), y cuando le entra el sueño bosteza y se duerme.
     /// Al llegar al final repite solo los dos fotogramas de dormir.
     /// </summary>
-    public static Animation RandomIdle(Random rng)
+    /// <param name="cursorSide">
+    /// Hacia dónde tiene el cursor, si está pegado a él: entonces a veces lo araña (con los mismos
+    /// gestos que cuando araña el borde de la pantalla).
+    /// </param>
+    /// <param name="scratchFirst">Lo araña nada más llegar, tras un instante quieto.</param>
+    public static Animation RandomIdle(Random rng, Wall? cursorSide = null, bool scratchFirst = false)
     {
         var frames = new List<AnimFrame>();
         double Between(double min, double max) => min + rng.NextDouble() * (max - min);
         void Sit(double min, double max) => frames.Add(F("Eko_stand", Between(min, max)));
-
-        Sit(0.8, 2.5);   // recién llegado: se queda un momento quieto
+        void ScratchCursor(Wall side)
+        {
+            var (paw1, paw2) = (scratch[side].Frames[0].Sprite, scratch[side].Frames[1].Sprite);
+            for (int n = rng.Next(4, 10); n > 0; n--)
+            {
+                frames.Add(F(paw1, Between(0.14, 0.24)));
+                frames.Add(F(paw2, Between(0.14, 0.24)));
+            }
+        }
 
         IdleAction last = IdleAction.Stare;
+        if (scratchFirst && cursorSide is Wall first)
+        {
+            Sit(0.3, 0.8);   // llega, se fija en el cursor… y zarpazos
+            ScratchCursor(first);
+            last = IdleAction.ScratchCursor;
+        }
+        Sit(0.8, 2.5);   // se queda un momento quieto
+
         int actions = rng.Next(2, 6);
         for (int i = 0; i < actions; i++)
         {
-            var action = PickIdleAction(rng, last);
+            var action = PickIdleAction(rng, last, canScratchCursor: cursorSide is not null);
             last = action;
             switch (action)
             {
+                case IdleAction.ScratchCursor:
+                    ScratchCursor(cursorSide!.Value);
+                    break;
                 case IdleAction.Lick:
                     for (int n = rng.Next(2, 5); n > 0; n--)
                     {
@@ -80,14 +103,15 @@ public static class Animations
         return new Animation(sleepFrom, [.. frames]);
     }
 
-    enum IdleAction { Lick, Scratch, Yawn, Stare }
+    enum IdleAction { Lick, Scratch, Yawn, Stare, ScratchCursor }
 
     /// <summary>Elige qué hacer, sin repetir lo mismo dos veces seguidas.</summary>
-    static IdleAction PickIdleAction(Random rng, IdleAction last)
+    static IdleAction PickIdleAction(Random rng, IdleAction last, bool canScratchCursor)
     {
         (IdleAction Action, int Weight)[] options =
-            [(IdleAction.Lick, 3), (IdleAction.Scratch, 3), (IdleAction.Yawn, 1), (IdleAction.Stare, 2)];
-        var allowed = options.Where(o => o.Action != last).ToArray();
+            [(IdleAction.Lick, 3), (IdleAction.Scratch, 3), (IdleAction.Yawn, 1), (IdleAction.Stare, 2),
+             (IdleAction.ScratchCursor, canScratchCursor ? 1 : 0)];
+        var allowed = options.Where(o => o.Action != last && o.Weight > 0).ToArray();
         int roll = rng.Next(allowed.Sum(o => o.Weight));
         foreach (var (action, weight) in allowed)
             if ((roll -= weight) < 0) return action;

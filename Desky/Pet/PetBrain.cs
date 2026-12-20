@@ -87,6 +87,8 @@ public sealed class PetBrain
     const double WallScratchSeconds = 4.0;
     const double ChatterMinSeconds = 50, ChatterMaxSeconds = 140;   // despierto, un maullido espontáneo cada 50–140 s
     const double PurrMinSeconds = 150, PurrMaxSeconds = 360;   // dormido, un ronroneo cada 2,5–6 minutos
+    const double ScratchCursorBodies = 1.0;    // a esta distancia (en cuadrado, desde su centro) puede arañar el cursor
+    const double ScratchCursorOnArrival = 0.4; // probabilidad de arañarlo nada más alcanzarlo (si lo tiene pegado)
     const double DropCalmSeconds = 3.0;        // tras soltarla, no persigue enseguida
     const double CaughtAfterSeconds = 3.0;     // solo celebra si la persecución fue larga
     const double CuriousCursorSpeed = 8;       // cuerpos/s: un cursor rápido cerca le llama la atención
@@ -461,7 +463,7 @@ public sealed class PetBrain
                 break;
             case MoveResult.Arrived:
                 if (chaseTime > CaughtAfterSeconds && rng.NextDouble() < 0.5) Say(Speech.Caught);
-                EnterRest(cursor);
+                EnterRest(cursor, reachedCursor: true);
                 TryGreetFriend();
                 break;
             case MoveResult.Blocked:
@@ -610,13 +612,20 @@ public sealed class PetBrain
 
     // ---- Cambios de estado ----
 
-    void EnterRest(Vec cursor)
+    /// <param name="reachedCursor">
+    /// Acaba de alcanzar el cursor: si lo tiene pegado, a veces lo araña (al llegar o más tarde).
+    /// </param>
+    void EnterRest(Vec cursor, bool reachedCursor = false)
     {
         restCursor = cursor;
         if (State == PetState.Resting) return;     // ya estaba en reposo: no reiniciar la animación
         State = PetState.Resting;
         restTimer = Between(3, 10);
-        player.Play(Animations.RandomIdle(rng));
+        Vec toCursor = cursor - Center;
+        bool close = Math.Max(Math.Abs(toCursor.X), Math.Abs(toCursor.Y)) <= ScratchCursorBodies * Size;
+        Wall? cursorSide = reachedCursor && close ? WallFacing(toCursor) : null;
+        bool scratchFirst = cursorSide is not null && rng.NextDouble() < ScratchCursorOnArrival;
+        player.Play(Animations.RandomIdle(rng, cursorSide, scratchFirst));
     }
 
     /// <summary>

@@ -84,6 +84,15 @@ Check(idleSigs.Distinct().Count() >= 45, $"secuencias de reposo variadas ({idleS
 Check(idles.All(a => a.Frames.Skip(a.LoopFrom).All(f => f.Sprite.StartsWith("Neko_dormido"))), "todas acaban en bucle de dormir");
 var idleSeen = idles.SelectMany(a => a.Frames).Select(f => f.Sprite).ToHashSet();
 Check(idleSeen.IsSupersetOf(new[]{"Eko_stand","Eko_lame","Eko_rasca","Eko_rasca2","Eko_bostezo","Neko_dormido1","Neko_dormido2"}), "usa lamerse, rascarse, bostezar y dormir");
+Check(idles.All(a => a.Frames.All(f => !f.Sprite.StartsWith("Rasca"))), "sin el cursor pegado, el reposo nunca araña");
+// Con el cursor pegado: a veces lo araña, hacia su lado y con los gestos de arañar la pared.
+var nearIdles = Enumerable.Range(0, 200).Select(i => Animations.RandomIdle(idleRng, Wall.Left, scratchFirst: i % 3 == 0)).ToList();
+bool ScratchesCursor(Animation a) => a.Frames.Any(f => f.Sprite.StartsWith("Rasca"));
+Check(nearIdles.Where(ScratchesCursor).All(a => a.Frames.Where(f => f.Sprite.StartsWith("Rasca")).All(f => f.Sprite.StartsWith("RascaIsq")))
+      && nearIdles.Where((_, i) => i % 3 == 0).All(a => a.Frames.Skip(1).First().Sprite.StartsWith("RascaIsq"))
+      && nearIdles.Count(ScratchesCursor) is > 90 and < 190
+      && nearIdles.All(a => a.Frames.Skip(a.LoopFrom).All(f => f.Sprite.StartsWith("Neko_dormido"))),
+    $"con el cursor a la izquierda, a veces lo araña hacia la izquierda ({nearIdles.Count(ScratchesCursor)} de 200 reposos)");
 var untilSleep = idles.Select(a => a.Frames.Take(a.LoopFrom).Sum(f => f.Seconds)).ToList();
 Check(untilSleep.Min() > 4 && untilSleep.Max() < 60, $"tarda en dormirse entre {untilSleep.Min():F0} y {untilSleep.Max():F0} s");
 var c3 = new Vec(c1.X, 1070);
@@ -264,6 +273,35 @@ for (int i = 0; i < 60; i++) { slow.Update(dt, new Vec(1700, 500), scr); fast.Up
 double slowRan = slow.Position.X - 300, fastRan = fast.Position.X - 300;
 Check(fastRan > slowRan * 1.15, $"el gato más rápido avanza más ({fastRan:F0} px frente a {slowRan:F0} px en 1 s)");
 
+// Al alcanzar el cursor a veces lo araña, siempre hacia donde está el cursor.
+int arrivals = 0, scratchedAtArrival = 0, scratchedAnyway = 0, wrongSide = 0;
+var sc = new PetBrain(77) { Size = 64, Behavior = Behavior.Follow };
+var scCursor = new Vec(960, 540);
+sc.Reset(new Vec(300, 300), scCursor, scr);
+for (int round = 0; round < 60; round++)
+{
+    scCursor = new Vec(400 + (round * 397) % 1100, 250 + (round * 211) % 600);
+    for (int i = 0; i < 60 * 5 && sc.State != PetState.Chasing; i++) sc.Update(dt, scCursor, scr);   // se da cuenta y sale
+    for (int i = 0; i < 60 * 20 && sc.State != PetState.Resting; i++) sc.Update(dt, scCursor, scr);
+    if (sc.State != PetState.Resting) continue;
+    arrivals++;
+    bool early = false, any = false;
+    for (int i = 0; i < 60 * 25 && sc.State == PetState.Resting; i++)
+    {
+        sc.Update(dt, scCursor, scr);
+        if (!sc.Sprite.StartsWith("Rasca")) continue;
+        any = true; if (i < 60 * 2) early = true;
+        Vec d = scCursor - (sc.Position + new Vec(32, 32));
+        string side = Math.Abs(d.X) >= Math.Abs(d.Y) ? (d.X >= 0 ? "RascaDer" : "RascaIsq") : (d.Y >= 0 ? "RascaInf" : "RascaSup");
+        if (!sc.Sprite.StartsWith(side)) wrongSide++;
+    }
+    if (early) scratchedAtArrival++;
+    if (any) scratchedAnyway++;
+    while (sc.TakeSpeech() is not null) { }
+}
+Check(arrivals >= 50 && scratchedAtArrival >= arrivals / 15 && scratchedAtArrival <= arrivals / 2 && scratchedAnyway < arrivals * 0.6 && wrongSide == 0,
+    $"al alcanzar el cursor: lo araña nada más llegar {scratchedAtArrival} de {arrivals} veces, alguna vez en el reposo {scratchedAnyway}; siempre hacia el cursor");
+
 // Cada vez elige un sitio distinto alrededor del cursor, no siempre el mismo lado.
 var lone = new PetBrain(15) { Size = 64, Behavior = Behavior.Follow };
 var cl = new Vec(900, 500);
@@ -319,8 +357,8 @@ Check(scratching >= 1 && bar8.All(p => p.State != PetState.Chasing) && bar8.All(
     $"cursor en la barra de tareas: se acercan todo lo posible y arañan el borde ({scratching} a la vez)");
 
 b = new PetBrain(20) { Size = 64, Behavior = Behavior.Natural }; b.Reset(new Vec(500, 500), new Vec(500, 500), scr);
-speeches.Clear(); Run(new Vec(500, 500), 600);
-Check(speeches.Count >= 3, $"habla de vez en cuando ({speeches.Count} bocadillos en 10 min: {string.Join(" | ", speeches.Take(6))}…)");
+speeches.Clear(); Run(new Vec(500, 500), 1200);
+Check(speeches.Count >= 3, $"habla de vez en cuando ({speeches.Count} bocadillos en 20 min: {string.Join(" | ", speeches.Take(6))}…)");
 
 Console.WriteLine("== Siesta cuando no estás");
 scr = one;

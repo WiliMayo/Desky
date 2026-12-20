@@ -41,7 +41,7 @@ Choose one of three behaviors:
 And whatever the behavior:
 
 - **When he catches the cursor** he sits down somewhere next to it (a different spot each time)
-  and does something different every time: licks
+  and does something different every time: paws at the cursor if it's right next to him, licks
   himself, scratches, yawns, looks around… until he falls asleep. If you move the cursor away
   while he's sleeping, sometimes he wakes up to follow you and sometimes he just keeps sleeping.
 - **Zoomies**: every now and then he gets a burst of energy and sprints around the screen.
