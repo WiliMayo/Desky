@@ -87,6 +87,7 @@ public sealed class PetBrain
     const double WallScratchSeconds = 4.0;
     const double ChatterMinSeconds = 50, ChatterMaxSeconds = 140;   // despierto, un maullido espontáneo cada 50–140 s
     const double PurrMinSeconds = 150, PurrMaxSeconds = 360;   // dormido, un ronroneo cada 2,5–6 minutos
+    const double RallyChance = 0.03;           // al ponerse a seguirte, a veces arrastra a todos los demás
     const double ScratchCursorBodies = 1.0;    // a esta distancia (en cuadrado, desde su centro) puede arañar el cursor
     const double ScratchCursorOnArrival = 0.4; // probabilidad de arañarlo nada más alcanzarlo (si lo tiene pegado)
     const double DropCalmSeconds = 3.0;        // tras soltarla, no persigue enseguida
@@ -117,6 +118,8 @@ public sealed class PetBrain
     double spotCheckTimer;
     bool hasLastCursor;
     double stateTimer, restTimer, calmTimer, moodTimer, chatterTimer, chaseTime;
+    double curiousCooldown;   // tras decidir no hacer caso a un cursor rápido, un rato sin volver a pensárselo
+    bool moodChecked;         // al empezar, con varios gatos, no todos salen siguiendo el cursor
     bool chatterAsleep;   // si chatterTimer cuenta para ronronear (dormido) o para maullar (despierto)
 
     // Ratos locos, juegos con otros gatos y siesta en tu ausencia.
@@ -382,9 +385,46 @@ public sealed class PetBrain
 
     // ---- Humor (comportamiento natural) ----
 
+    /// <summary>
+    /// Con varios gatos, cuantos más te siguen ya, menos ganas tiene este de unirse: con uno
+    /// siguiéndote, la mitad; con dos, un tercio… Así no suelen ir todos detrás del cursor a la vez.
+    /// </summary>
+    bool WantsToJoinFollowers()
+    {
+        int followers = Others.Count(o => o.FollowsCursor && !o.Paused);
+        return rng.NextDouble() < 1.0 / (1 + followers);
+    }
+
+    /// <summary>
+    /// De vez en cuando, al ponerse a seguirte, llama a los demás y se apuntan todos a la vez
+    /// (los que están en modo Natural y no en pausa).
+    /// </summary>
+    void Rally()
+    {
+        var joining = Others.Where(o => o.Behavior == Behavior.Natural && !o.Paused && o.Mood == Mood.Wander
+                                        && o.State != PetState.Dragged).ToList();
+        if (joining.Count == 0) return;
+        if (speech is null) Say(Speech.Play);
+        foreach (var o in joining)
+        {
+            o.Mood = Mood.Follow;
+            o.moodTimer = o.Between(15, 45);
+        }
+    }
+
     void UpdateMood(double dt, Vec cursor, double cursorSpeed)
     {
         if (Behavior != Behavior.Natural) return;
+
+        if (!moodChecked)
+        {
+            moodChecked = true;
+            if (Mood == Mood.Follow && !WantsToJoinFollowers())
+            {
+                Mood = Mood.Wander;
+                moodTimer = Between(10, 40);
+            }
+        }
 
         if (Mood == Mood.Follow)
         {
@@ -401,14 +441,21 @@ public sealed class PetBrain
         else
         {
             moodTimer -= dt;
-            bool curious = cursorSpeed > CuriousCursorSpeed * Size
+            curiousCooldown -= dt;
+            bool curious = curiousCooldown <= 0 && cursorSpeed > CuriousCursorSpeed * Size
                            && (cursor - Center).Length < CuriousRadiusBodies * Size;
-            if (curious || moodTimer <= 0)
+            if (!curious && moodTimer > 0) return;
+            if (!WantsToJoinFollowers())
             {
-                Mood = Mood.Follow;
-                moodTimer = Between(15, 45);
-                if (curious) Say(Speech.Curious);
+                // Ya te siguen otros: de momento sigue a lo suyo.
+                if (curious) curiousCooldown = Between(8, 20);
+                else moodTimer = Between(15, 40);
+                return;
             }
+            Mood = Mood.Follow;
+            moodTimer = Between(15, 45);
+            if (curious) Say(Speech.Curious);
+            if (rng.NextDouble() < RallyChance) Rally();
         }
     }
 

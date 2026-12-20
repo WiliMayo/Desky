@@ -302,6 +302,28 @@ for (int round = 0; round < 60; round++)
 Check(arrivals >= 50 && scratchedAtArrival >= arrivals / 15 && scratchedAtArrival <= arrivals / 2 && scratchedAnyway < arrivals * 0.6 && wrongSide == 0,
     $"al alcanzar el cursor: lo araña nada más llegar {scratchedAtArrival} de {arrivals} veces, alguna vez en el reposo {scratchedAnyway}; siempre hacia el cursor");
 
+// Modo Natural con varios gatos: cuantos más te siguen, menos ganas tienen los demás de unirse.
+(double Share, double AllAtOnce) FollowShare(int n)
+{
+    var cats = Enumerable.Range(0, n).Select(i => new PetBrain(300 + i) { Size = 64, Behavior = Behavior.Natural, Slot = i }).ToList();
+    foreach (var c in cats) c.Reset(new Vec(200 + 130 * c.Slot, 400), new Vec(900, 500), scr);
+    var path = new Random(9); var cur = new Vec(900, 500); var target = cur;
+    double following = 0, all = 0, frames = 0;
+    for (int i = 0; i < 30 * 60 * 90; i++)   // hora y media: los momentos de todos juntos son pocos
+    {
+        if (i % (30 * 8) == 0) target = new Vec(150 + path.NextDouble() * 1600, 150 + path.NextDouble() * 750);
+        var d = target - cur; if (d.Length > 12) cur += d * (12 / d.Length);
+        foreach (var c in cats) { c.Update(1 / 30.0, cur, scr, friends: cats); c.TakeSpeech(); }
+        int now = cats.Count(c => c.Mood == Mood.Follow);
+        following += now; frames++; if (now == n) all++;
+    }
+    return (following / frames / n, all / frames);
+}
+var solo = FollowShare(1);
+var eightShare = FollowShare(8);
+Check(solo.Share > 0.5 && eightShare.Share < 0.5 && eightShare.AllAtOnce is > 0.002 and < 0.08,
+    $"natural: un gato solo te sigue el {solo.Share:P0} del tiempo; con ocho, cada uno el {eightShare.Share:P0} y todos a la vez el {eightShare.AllAtOnce:P1}");
+
 // Cada vez elige un sitio distinto alrededor del cursor, no siempre el mismo lado.
 var lone = new PetBrain(15) { Size = 64, Behavior = Behavior.Follow };
 var cl = new Vec(900, 500);

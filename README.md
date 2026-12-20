@@ -34,6 +34,9 @@ name your cats. The first one is called Desky.
 Choose one of three behaviors:
 
 - **Natural** (default): sometimes he follows you, sometimes he gets bored and goes for a walk.
+  With several cats, the more of them are already following you, the less the others feel like
+  joining in, so they rarely all chase the cursor at once… though every now and then one of them
+  calls the rest and the whole gang comes after you.
   If you move the mouse quickly near him while he's wandering, he gets curious and comes back.
 - **Always follow the cursor**: the classic Neko behavior.
 - **Wander around the screen**: he does his own thing.
