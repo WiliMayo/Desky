@@ -85,6 +85,8 @@ public sealed class PetBrain
     const double WanderSpeedFactor = 0.6;      // pasea más despacio de lo que persigue
     const double AlertSeconds = 0.5;
     const double WallScratchSeconds = 4.0;
+    const double ChatterMinSeconds = 50, ChatterMaxSeconds = 140;   // despierto, un maullido espontáneo cada 50–140 s
+    const double PurrMinSeconds = 150, PurrMaxSeconds = 360;   // dormido, un ronroneo cada 2,5–6 minutos
     const double DropCalmSeconds = 3.0;        // tras soltarla, no persigue enseguida
     const double CaughtAfterSeconds = 3.0;     // solo celebra si la persecución fue larga
     const double CuriousCursorSpeed = 8;       // cuerpos/s: un cursor rápido cerca le llama la atención
@@ -113,6 +115,7 @@ public sealed class PetBrain
     double spotCheckTimer;
     bool hasLastCursor;
     double stateTimer, restTimer, calmTimer, moodTimer, chatterTimer, chaseTime;
+    bool chatterAsleep;   // si chatterTimer cuenta para ronronear (dormido) o para maullar (despierto)
 
     // Ratos locos, juegos con otros gatos y siesta en tu ausencia.
     double zoomiesTimer, playTimer, greetCooldown, wakeGreetDelay = -1;
@@ -126,7 +129,7 @@ public sealed class PetBrain
     {
         rng = seed is int s ? new Random(s) : new Random();
         moodTimer = Between(15, 45);
-        chatterTimer = Between(20, 60);
+        chatterTimer = Between(ChatterMinSeconds / 2, ChatterMaxSeconds / 2);   // el primero, algo antes
         zoomiesTimer = Between(ZoomiesMinSeconds, ZoomiesMaxSeconds);
         playTimer = Between(PlayMinSeconds, PlayMaxSeconds);
     }
@@ -407,13 +410,24 @@ public sealed class PetBrain
         }
     }
 
+    /// <summary>
+    /// De vez en cuando dice algo: despierto, un maullido; dormido, solo un ronroneo y muy de tarde
+    /// en tarde. Al dormirse o despertarse vuelve a empezar la cuenta, para no ronronear nada más dormirse.
+    /// </summary>
     void UpdateChatter(double dt)
     {
+        if (IsAsleep != chatterAsleep)
+        {
+            chatterAsleep = IsAsleep;
+            chatterTimer = NextChatter();
+        }
         if ((chatterTimer -= dt) > 0) return;
-        chatterTimer = Between(25, 70);
-        if (IsAsleep) Say(Speech.Sleepy);
+        chatterTimer = NextChatter();
+        if (IsAsleep) Say(Speech.Purr);
         else if (State is PetState.Resting or PetState.Wandering) Say(Speech.Chatter);
     }
+
+    double NextChatter() => chatterAsleep ? Between(PurrMinSeconds, PurrMaxSeconds) : Between(ChatterMinSeconds, ChatterMaxSeconds);
 
     // ---- Movimiento ----
 
@@ -614,7 +628,7 @@ public sealed class PetBrain
     {
         restCursor = cursor;
         calmTimer = Between(SleepOnMinSeconds, SleepOnMaxSeconds);
-        if (rng.NextDouble() < 0.4) Say(Speech.Sleepy);
+        if (rng.NextDouble() < 0.1) Say(Speech.Purr);
     }
 
     void RestAWhile(Vec cursor, double min, double max)

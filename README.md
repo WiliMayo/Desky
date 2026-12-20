@@ -52,7 +52,8 @@ And whatever the behavior:
   where they are, and greet you when you come back.
 - **Full-screen games, videos and presentations**: the cats hide and come back when you're done.
 - **Sleep schedule**: at bedtime all cats walk to a corner of the screen and sleep in a row.
-- **Speech bubbles**: every kind of meow, from a tiny *mew* to a loud *MEOW!*
+- **Speech bubbles**: every kind of meow, from a tiny *mew* to a loud *MEOW!* Asleep, he only
+  purrs (*prrr…*) now and then.
 - Works with **multiple monitors**, even if each one uses a different Windows scaling.
 
 ## Settings

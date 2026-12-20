@@ -179,9 +179,43 @@ Run(new Vec(100, 100), 3);
 Check(b.IsAsleep, "con sprite de dormir");
 b.Poke(new Vec(100, 100));
 Check(!b.Paused && Speech.LeaveMeAlone.Contains(b.TakeSpeech()!), "clic mientras duerme: protesta pero sigue durmiendo");
+// Dormido no maúlla: solo ronronea, y muy de vez en cuando.
+speeches.Clear();
+Run(new Vec(100, 100), 60 * 60);
+Check(b.State == PetState.Sleeping && speeches.All(s => Speech.Purr.Contains(s)) && speeches.Count is >= 5 and <= 25
+      && Speech.Purr.Concat(Speech.LeaveMeAlone).All(s => s.StartsWith("prrr", StringComparison.Ordinal)),
+    $"una hora dormido: solo ronronea, {speeches.Count} veces ({string.Join(" ", speeches.Distinct())})");
+var sleepers = Enumerable.Range(0, 8).Select(i => new PetBrain(200 + i) { Size = 64, Behavior = Behavior.Natural, Slot = i }).ToList();
+foreach (var p in sleepers) p.Reset(new Vec(300 + 80 * p.Slot, 300), new Vec(300, 300), scr);
+var sleepSaid = new List<string>();
+double firstPurr = double.PositiveInfinity, asleepFor = 0;
+for (int i = 0; i < 60 * 60 * 30; i++)
+{
+    foreach (var p in sleepers)
+    {
+        p.Update(dt, new Vec(1500, 900), scr, bedtime: true, friends: sleepers);
+        if (p.TakeSpeech() is string said && p.IsAsleep) { sleepSaid.Add(said); firstPurr = Math.Min(firstPurr, asleepFor); }
+    }
+    if (sleepers.All(p => p.IsAsleep)) asleepFor += dt;
+}
+Check(sleepSaid.All(s => Speech.Purr.Contains(s)) && sleepSaid.Count > 0 && firstPurr > 60,
+    $"ocho gatos dormidos 30 min: solo ronroneos ({sleepSaid.Count}), el primero a los {firstPurr:F0} s de dormirse");
 bedtime = false; speeches.Clear();
 Run(new Vec(100, 100), 0.1);
 Check(b.State == PetState.Resting && speeches.Any(s => Speech.GoodMorning.Contains(s)), "al terminar el horario se despierta");
+
+// Despierto (paseando a su aire): un maullido espontáneo como mucho cada 50–140 s.
+var calm = new PetBrain(41) { Size = 64, Behavior = Behavior.Wander };
+calm.Reset(new Vec(600, 400), new Vec(900, 600), scr);
+var calmSaid = new List<double>();
+for (int i = 0; i < 60 * 60 * 60; i++)
+{
+    calm.Update(dt, new Vec(900, 600), scr);
+    if (calm.TakeSpeech() is string said && Speech.Chatter.Contains(said)) calmSaid.Add(i * dt);
+}
+var gaps = calmSaid.Zip(calmSaid.Skip(1), (x, y) => y - x).ToList();
+Check(gaps.Count >= 10 && gaps.All(g => g >= 50 - 0.1) && gaps.Average() >= 95,
+    $"maullidos espontáneos: el más seguido a {(gaps.Count > 0 ? gaps.Min() : 0):F0} s, media {(gaps.Count > 0 ? gaps.Average() : 0):F0} s ({calmSaid.Count} en una hora paseando)");
 bedtime = false;
 var sch = new SleepSchedule { Enabled = true, Start = new(23, 0), End = new(7, 0) };
 Check(sch.IsBedtime(new(23, 30)) && sch.IsBedtime(new(6, 59)) && !sch.IsBedtime(new(7, 0)) && !sch.IsBedtime(new(12, 0)), "horario que cruza medianoche");
@@ -286,7 +320,7 @@ Check(scratching >= 1 && bar8.All(p => p.State != PetState.Chasing) && bar8.All(
 
 b = new PetBrain(20) { Size = 64, Behavior = Behavior.Natural }; b.Reset(new Vec(500, 500), new Vec(500, 500), scr);
 speeches.Clear(); Run(new Vec(500, 500), 600);
-Check(speeches.Count >= 5, $"habla de vez en cuando ({speeches.Count} bocadillos en 10 min: {string.Join(" | ", speeches.Take(6))}…)");
+Check(speeches.Count >= 3, $"habla de vez en cuando ({speeches.Count} bocadillos en 10 min: {string.Join(" | ", speeches.Take(6))}…)");
 
 Console.WriteLine("== Siesta cuando no estás");
 scr = one;
