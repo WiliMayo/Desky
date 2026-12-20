@@ -29,6 +29,7 @@ public sealed class PetManager
     double screensAge, fullscreenAge;
     bool fullscreenActive, fullscreenSeen;
     readonly List<PetBrain> brains = [];
+    readonly List<(IntPtr Handle, int X, int Y)> moves = [];   // ventanas que hay que mover en este fotograma
     TrayIcon? tray;
     SettingsWindow? settingsWindow;
 
@@ -92,7 +93,10 @@ public sealed class PetManager
         bool away = NativeMethods.SecondsSinceLastInput() >= AwayAfterSeconds;
         brains.Clear();
         foreach (var pet in pets) if (pet.IsVisible) brains.Add(pet.Brain);
-        foreach (var pet in pets) pet.Step(dt, cursor, Screens, bedtime, away, brains);
+        moves.Clear();
+        foreach (var pet in pets) pet.Step(dt, cursor, Screens, bedtime, away, brains, moves);
+        NativeMethods.MoveWindows(moves);   // todas de una vez: con muchos gatos, mucho más rápido
+        foreach (var pet in pets) pet.AfterMove();
     }
 
     /// <summary>

@@ -96,8 +96,8 @@ public partial class PetWindow : Window
     {
         base.OnDpiChanged(oldDpi, newDpi);
         ApplyScale(newDpi);
-        // Por si algo movió la ventana al cruzar a otro monitor: Render la vuelve a colocar
-        // donde dice la mascota. Suele ocurrir *dentro* de MoveWindow.
+        // Por si algo movió la ventana al cruzar a otro monitor: AfterMove la vuelve a colocar
+        // donde dice la mascota. Suele ocurrir mientras se mueven las ventanas.
         dpiChanged = true;
         lastX = int.MinValue;
     }
@@ -123,7 +123,12 @@ public partial class PetWindow : Window
 
     // ===================== Cada fotograma =====================
 
-    public void Step(double dt, Vec cursor, ScreenLayout screens, bool bedtime, bool away, IReadOnlyList<PetBrain> friends)
+    /// <summary>
+    /// Un fotograma: piensa, cambia el dibujo y apunta en <paramref name="moves"/> adónde hay que
+    /// mover su ventana y la de su bocadillo (las mueve PetManager, todas a la vez).
+    /// </summary>
+    public void Step(double dt, Vec cursor, ScreenLayout screens, bool bedtime, bool away, IReadOnlyList<PetBrain> friends,
+        List<(IntPtr Handle, int X, int Y)> moves)
     {
         if (!IsVisible) return;
 
@@ -134,26 +139,44 @@ public partial class PetWindow : Window
         }
 
         Brain.Update(dt, cursor, screens, bedtime, away, friends);
-        Render();
+        Render(moves);
 
         if (Brain.TakeSpeech() is string text && manager.Settings.ShowBubbles) bubble.Say(text);
-        bubble.PlaceNear(lastX, lastY, (int)Brain.Size, screens.DisplayAt(new Vec(lastX, lastY)).Bounds);
+        bubble.PlaceNear(lastX, lastY, (int)Brain.Size, screens.DisplayAt(new Vec(lastX, lastY)).Bounds, moves);
     }
 
+    /// <summary>
+    /// Después de mover las ventanas: si al moverla cambió de monitor (y de escalado), su tamaño
+    /// cambió y se coloca otra vez, ya con el tamaño nuevo, donde dice la mascota.
+    /// </summary>
+    public void AfterMove()
+    {
+        if (!dpiChanged || !IsVisible) return;
+        dpiChanged = false;
+        int x = (int)Math.Round(Brain.Position.X);
+        int y = (int)Math.Round(Brain.Position.Y);
+        NativeMethods.MoveWindow(hwnd, x, y);
+        if (!dpiChanged) (lastX, lastY) = (x, y);   // si vuelve a cambiar, se reintenta en el siguiente fotograma
+        dpiChanged = false;
+    }
+
+    /// <summary>Fuera del fotograma (al aparecer o al cambiar de piel): se coloca y se dibuja ya.</summary>
     void Render()
     {
-        // Como mucho dos intentos: si al moverla cambia de monitor (y de escalado), su tamaño
-        // cambia y hay que colocarla otra vez con el tamaño nuevo.
-        for (int attempt = 0; attempt < 2; attempt++)
+        var single = new List<(IntPtr Handle, int X, int Y)>(1);
+        Render(single);
+        NativeMethods.MoveWindows(single);
+        AfterMove();
+    }
+
+    void Render(List<(IntPtr Handle, int X, int Y)> moves)
+    {
+        int x = (int)Math.Round(Brain.Position.X);
+        int y = (int)Math.Round(Brain.Position.Y);
+        if (x != lastX || y != lastY)
         {
-            int x = (int)Math.Round(Brain.Position.X);
-            int y = (int)Math.Round(Brain.Position.Y);
-            if (x == lastX && y == lastY) break;
-            dpiChanged = false;
-            NativeMethods.MoveWindow(hwnd, x, y);
+            moves.Add((hwnd, x, y));
             (lastX, lastY) = (x, y);
-            if (!dpiChanged) break;
-            lastX = int.MinValue;
         }
 
         if (Brain.Sprite != lastSprite)

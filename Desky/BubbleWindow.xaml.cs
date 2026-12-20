@@ -55,7 +55,7 @@ public partial class BubbleWindow : Window
     /// Coloca el bocadillo encima de la mascota (o debajo si no cabe), con el piquito
     /// apuntando a su cabeza y sin salirse del monitor.
     /// </summary>
-    public void PlaceNear(int petX, int petY, int petSize, Area screen)
+    public void PlaceNear(int petX, int petY, int petSize, Area screen, List<(IntPtr Handle, int X, int Y)> moves)
     {
         if (!IsVisible || hwnd == IntPtr.Zero) return;
 
@@ -75,6 +75,6 @@ public partial class BubbleWindow : Window
         int x = petX + petSize / 2 - tip;
         int y = above ? petY - height + (int)(4 * dpi) : petY + petSize - (int)(4 * dpi);
         x = (int)Math.Clamp(x, screen.Left, Math.Max(screen.Left, screen.Right - width));
-        NativeMethods.MoveWindow(hwnd, x, y);
+        moves.Add((hwnd, x, y));
     }
 }
