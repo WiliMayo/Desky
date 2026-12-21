@@ -85,7 +85,7 @@ public sealed class PetBrain
     const double WanderSpeedFactor = 0.6;      // pasea más despacio de lo que persigue
     const double AlertSeconds = 0.5;
     const double WallScratchSeconds = 4.0;
-    const double ChatterMinSeconds = 50, ChatterMaxSeconds = 140;   // despierto, un maullido espontáneo cada 50–140 s
+    const double ChatterMinSeconds = 65, ChatterMaxSeconds = 180;   // despierto, un maullido espontáneo cada 65–180 s
     const double PurrMinSeconds = 150, PurrMaxSeconds = 360;   // dormido, un ronroneo cada 2,5–6 minutos
     const double RallyChance = 0.03;           // al ponerse a seguirte, a veces arrastra a todos los demás
     const double ScratchCursorBodies = 1.0;    // a esta distancia (en cuadrado, desde su centro) puede arañar el cursor
