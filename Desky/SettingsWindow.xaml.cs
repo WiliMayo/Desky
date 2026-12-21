@@ -37,8 +37,7 @@ public partial class SettingsWindow : Window
         manager.Skins.Refresh();   // por si hay pieles propias nuevas
         manager.PetsChanged += OnPetsChanged;
         Closed += (_, _) => manager.PetsChanged -= OnPetsChanged;
-        // Las pestañas, del alto de la de ajustes (la más larga): así la ventana no cambia de tamaño al pasar de una a otra.
-        Loaded += (_, _) => Tabs.Height = Tabs.ActualHeight;
+        Loaded += (_, _) => FitTabs();
 
         LanguageBox.ItemsSource = Strings.Languages.Select(l => l.Name).ToList();
         LanguageBox.SelectedIndex = Math.Max(0, Array.FindIndex(Strings.Languages, l => l.Language == s.Language));
@@ -109,6 +108,26 @@ public partial class SettingsWindow : Window
         CancelButton.Content = text.Cancel;
         if (errorKey == nameof(Strings.BadTime)) ShowError(text.BadTime, errorKey);
         else if (errorKey == nameof(Strings.SameTime)) ShowError(text.SameTime, errorKey);
+        FitTabs();
+    }
+
+    /// <summary>
+    /// Las dos pestañas, del alto de la más larga: así la ventana no cambia de tamaño al pasar de una
+    /// a otra y nada se queda cortado. La de gatos crece con cada fila, así que se recalcula al cambiar
+    /// la lista o el idioma.
+    /// </summary>
+    void FitTabs()
+    {
+        if (!IsLoaded || Tabs.SelectedContent is not FrameworkElement shown) return;
+        var pages = Tabs.Items.OfType<TabItem>().Select(t => t.Content).OfType<FrameworkElement>().ToList();
+        double tallest = 0;
+        foreach (var page in pages)
+        {
+            page.MinHeight = 0;
+            page.Measure(new Size(shown.ActualWidth + shown.Margin.Left + shown.Margin.Right, double.PositiveInfinity));
+            tallest = Math.Max(tallest, page.DesiredSize.Height - page.Margin.Top - page.Margin.Bottom);
+        }
+        foreach (var page in pages) page.MinHeight = tallest;
     }
 
     /// <summary>Al elegir otro idioma, la ventana se traduce enseguida (se guarda al pulsar Aceptar).</summary>
@@ -170,6 +189,7 @@ public partial class SettingsWindow : Window
         }
         AddCatButton.IsEnabled = NewCatSkinBox.IsEnabled = CatCount < AppSettings.MaxPets;
         CatsCountText.Text = string.Format(text.CatsCount, CatCount, AppSettings.MaxPets);
+        FitTabs();
         if (focusLast && last is not null) Dispatcher.BeginInvoke(() => last.Focus());
     }
 
